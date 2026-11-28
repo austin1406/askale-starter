@@ -24,6 +24,8 @@ env:
 jobs:
   backup:
     name: Back up database
+    # The template itself has no database; client repos made from it run normally.
+    if: github.repository != 'austin1406/askale-starter'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
