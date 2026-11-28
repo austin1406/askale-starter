@@ -1,0 +1,36 @@
+name: Load test
+
+# k6 load test against the live site. Run by hand before a launch or after big changes:
+# Actions → Load test → Run workflow. Takes about 5 minutes. See docs/load-testing.md
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "Site to test (the live https:// address, no trailing slash)"
+        required: true
+      peak_vus:
+        description: "Visitors at the same time (peak)"
+        default: "50"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: load-test
+  cancel-in-progress: false
+
+jobs:
+  k6:
+    name: k6 load test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: grafana/setup-k6-action@v1
+      - uses: grafana/run-k6-action@v1
+        env:
+          BASE_URL: ${{ inputs.base_url }}
+          PEAK_VUS: ${{ inputs.peak_vus }}
+        with:
+          path: tests/load/site.js

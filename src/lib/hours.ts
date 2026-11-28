@@ -1,0 +1,80 @@
+import { site } from "@/site.config";
+
+export const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
+export type Day = (typeof DAYS)[number];
+
+const DAY_LABELS: Record<Day, string> = {
+  mon: "Monday",
+  tue: "Tuesday",
+  wed: "Wednesday",
+  thu: "Thursday",
+  fri: "Friday",
+  sat: "Saturday",
+  sun: "Sunday",
+};
+const SCHEMA_DAYS: Record<Day, string> = {
+  mon: "Monday",
+  tue: "Tuesday",
+  wed: "Wednesday",
+  thu: "Thursday",
+  fri: "Friday",
+  sat: "Saturday",
+  sun: "Sunday",
+};
+
+/** Day and "HH:MM" for a moment, in the business's own time zone. */
+function localParts(date: Date) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: site.timeZone,
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  return { day: get("weekday").slice(0, 3).toLowerCase() as Day, time: `${get("hour")}:${get("minute")}` };
+}
+
+/** True when the business is open at this moment (per site.hours). */
+export function isOpenAt(date = new Date()) {
+  const { day, time } = localParts(date);
+  const h = site.hours[day];
+  return h !== null && time >= h[0] && time < h[1];
+}
+
+function to12h(t: string) {
+  const [h, m] = t.split(":").map(Number);
+  const suffix = h >= 12 ? "PM" : "AM";
+  const hr = h % 12 || 12;
+  return m ? `${hr}:${String(m).padStart(2, "0")} ${suffix}` : `${hr} ${suffix}`;
+}
+
+/** Rows for an opening-hours table: [["Monday", "8 AM – 6 PM"], ...]. */
+export function hoursRows() {
+  return DAYS.map((d) => {
+    const h = site.hours[d];
+    return [DAY_LABELS[d], h ? `${to12h(h[0])} – ${to12h(h[1])}` : "Closed"] as const;
+  });
+}
+
+/** schema.org openingHoursSpecification for the LocalBusiness JSON-LD. */
+export function openingHoursSchema() {
+  return DAYS.flatMap((d) => {
+    const h = site.hours[d];
+    return h ? [{ "@type": "OpeningHoursSpecification", dayOfWeek: SCHEMA_DAYS[d], opens: h[0], closes: h[1] }] : [];
+  });
+}
+
+/** "Tue, Dec 2 at 3:30 PM" in the business's time zone, for reminder texts. */
+export function formatWhen(iso: string) {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: site.timeZone,
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  })
+    .format(new Date(iso))
+    .replace(/, (\d{1,2}:\d{2})/, " at $1");
+}

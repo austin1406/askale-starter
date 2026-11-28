@@ -1,0 +1,165 @@
+/**
+ * Every piece of business info for this client lives here: name, contact details, hours,
+ * services, copy, and which automations are switched on.
+ * Pages, emails, texts and the LocalBusiness schema all read from this file.
+ * Never hardcode the name, phone, prices or address anywhere else.
+ *
+ * New client? Work through docs/new-client-checklist.md; step 3 is filling in this file.
+ * Everything below marked EXAMPLE is placeholder content for a made-up business.
+ */
+
+type Testimonial = { quote: string; name: string; detail: string };
+type Faq = { q: string; a: string };
+type Service = { title: string; body: string; icon: string };
+type Hours = readonly [open: string, close: string] | null; // 24h "HH:MM" in site.timeZone, null = closed
+
+export const site = {
+  // ── Business ────────────────────────────────────────────────────────────────
+  name: "Example Plumbing Co.", // EXAMPLE
+  shortName: "Example Plumbing", // used in texts, keep it short
+  /** Lowercase, dashes only. Names this site in Inngest and in shared Upstash keys. Never change it after launch. */
+  slug: "example-plumbing",
+  url: "https://example-plumbing.vercel.app", // the live domain once connected, no trailing slash
+  tagline: "Fast, friendly plumbing in Richardson and Irving", // EXAMPLE
+  description:
+    "Licensed plumbers serving Richardson, Irving and the rest of Dallas–Fort Worth. Same-day repairs, water heaters and drain cleaning.", // EXAMPLE, ~150 characters, used by Google
+  owner: "Sam", // first name used in emails and texts
+  /**
+   * The number customers call. With missed-call text-back on, this is the Twilio number,
+   * which forwards to the real phone (TWILIO_FORWARD_TO). Use E.164: +1 then 10 digits.
+   */
+  phone: "+12145550123", // EXAMPLE
+  email: "hello@example.com", // EXAMPLE, public contact email
+  address: {
+    // Leave street empty for service-area businesses that don't want a public address.
+    street: "",
+    city: "Richardson",
+    region: "TX",
+    postalCode: "75080",
+    country: "US",
+  },
+  areaServed: ["Richardson, TX", "Irving, TX", "Dallas–Fort Worth"],
+  /** Google Business Profile, used in the LocalBusiness schema and the footer. */
+  googleProfileUrl: "",
+  /** The "write a review" link from Google Business Profile (Ask for reviews → copy link). */
+  googleReviewUrl: "https://g.page/r/EXAMPLE/review",
+  /** schema.org type: Plumber, Electrician, HairSalon, Dentist, Restaurant, AutoRepair … or LocalBusiness. */
+  schemaType: "Plumber",
+  priceRange: "$$",
+  socials: [] as readonly { label: string; href: string }[],
+
+  // ── Hours ───────────────────────────────────────────────────────────────────
+  timeZone: "America/Chicago",
+  hours: {
+    mon: ["08:00", "18:00"],
+    tue: ["08:00", "18:00"],
+    wed: ["08:00", "18:00"],
+    thu: ["08:00", "18:00"],
+    fri: ["08:00", "18:00"],
+    sat: ["09:00", "14:00"],
+    sun: null,
+  } satisfies Record<"mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun", Hours>,
+
+  // ── Booking ─────────────────────────────────────────────────────────────────
+  /** Where "Book now" buttons go. */
+  bookingUrl: "/contact#book",
+  /** Cal.com "username/event-slug". Empty hides the calendar on /contact. */
+  calLink: "",
+  ctaLabel: "Get a free quote",
+
+  // ── Brand colours for emails and the share image (match src/app/globals.css) ──
+  brand: { paper: "#f8f7f4", ink: "#1c1d21", accent: "#1f6feb", muted: "#5f6470", border: "#e3e2dd" },
+
+  // ── Pages ───────────────────────────────────────────────────────────────────
+  nav: [
+    { href: "/services", label: "Services" },
+    { href: "/about", label: "About" },
+    { href: "/faq", label: "FAQ" },
+    { href: "/contact", label: "Contact" },
+  ],
+  hero: {
+    eyebrow: "Serving Richardson & Irving since 2012", // EXAMPLE
+    title: "Plumbing fixed today, done right the first time.", // EXAMPLE
+    body: "Leaks, clogs, water heaters and repipes. Upfront prices, tidy techs, and a real person on the phone.", // EXAMPLE
+    points: ["Same-day appointments", "Upfront pricing", "Licensed & insured"], // EXAMPLE
+  },
+  services: [
+    // EXAMPLE. icon: any lucide-react icon name listed in src/components/marketing/service-icons.ts
+    { title: "Leak repair", body: "Dripping faucets, burst pipes and slab leaks found and fixed fast.", icon: "droplets" },
+    { title: "Water heaters", body: "Tank and tankless repair or replacement, usually the same day.", icon: "flame" },
+    { title: "Drain cleaning", body: "Kitchen, bath and main-line clogs cleared without the mess.", icon: "waves" },
+    { title: "Emergency service", body: "Call any time. We pick up, and we tell you when we'll be there.", icon: "siren" },
+  ] as readonly Service[],
+  testimonials: [
+    // EXAMPLE. Use real reviews only, with the customer's OK.
+    { quote: "Showed up within two hours and fixed a leak two other companies couldn't find.", name: "Maria G.", detail: "Richardson" },
+    { quote: "Fair price, explained everything, and cleaned up after. Our go-to plumber now.", name: "Derek T.", detail: "Irving" },
+  ] as readonly Testimonial[],
+  about: {
+    title: "A local team that treats your home like ours", // EXAMPLE
+    body: [
+      "We're a family-owned plumbing company based in Richardson. Every job is done by our own licensed plumbers, never subcontractors.", // EXAMPLE
+      "We give you the price before we start, and we stand behind the work with a one-year warranty.", // EXAMPLE
+    ],
+  },
+  faqs: [
+    // EXAMPLE
+    { q: "Do you charge for estimates?", a: "No. We quote every job upfront, free, before any work starts." },
+    { q: "Which areas do you serve?", a: "Richardson, Irving and most of Dallas–Fort Worth." },
+    { q: "Are you licensed and insured?", a: "Yes. Every plumber on our team is licensed in Texas, and we carry full liability insurance." },
+  ] as readonly Faq[],
+
+  // ── Automations ($100/mo plan) ──────────────────────────────────────────────
+  /**
+   * Turn modules on or off per client. Each one also needs its service keys (see
+   * docs/automations.md); a switched-on module without its keys simply does nothing.
+   * Message templates: {first} = customer's first name, {business} = shortName,
+   * {link} = review or booking link, {owner} = owner. Keep texts under 160 characters.
+   */
+  modules: {
+    leadReply: {
+      enabled: true,
+      followUpAfterDays: 2,
+      sms: "Hi {first}, thanks for reaching out to {business}! We got your message and will be in touch shortly.",
+      followUpSms: "Hi {first}, just checking in from {business}. Still need a hand? Reply here or book: {link}",
+    },
+    bookingReminders: {
+      enabled: true,
+      hoursBefore: 24,
+      sms: "Reminder from {business}: your appointment is {when}. Need to change it? {link}",
+    },
+    reviewRequests: {
+      enabled: true,
+      delayHours: 2,
+      sms: "Thanks for choosing {business}, {first}! Would you leave us a quick review? It really helps: {link}",
+    },
+    missedCallTextBack: {
+      enabled: true,
+      sms: "Sorry we missed your call! This is {business}. How can we help? Reply here and we'll get right back to you.",
+    },
+    afterHoursReply: {
+      // First pass: a fixed after-hours reply. The AI version is planned (see docs/automations.md).
+      enabled: false,
+      sms: "Thanks for your text! {business} is closed right now. We'll reply first thing when we open.",
+    },
+    rebookingReminders: {
+      enabled: false,
+      afterDays: 180,
+      sms: "Hi {first}, it's been a while since your last visit with {business}. Want to book your next one? {link}",
+    },
+    referralAsk: {
+      enabled: false,
+      afterDays: 7,
+      sms: "Hi {first}, glad we could help! If you know anyone who needs {business}, send them our way: {link}",
+    },
+    aiChat: {
+      // Planned: not built yet. Turning this on does nothing for now.
+      enabled: false,
+    },
+  },
+  /** Texts per month across all modules (plan cap). Sending stops for the month after this. */
+  smsMonthlyCap: 500,
+} as const;
+
+export type Site = typeof site;
+export type ModuleId = keyof Site["modules"];

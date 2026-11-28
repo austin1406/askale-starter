@@ -1,0 +1,66 @@
+import { SOURCE_LABELS } from "@/lib/leads";
+import { formatPhone } from "@/lib/phone";
+import { site } from "@/site.config";
+
+const b = site.brand;
+const esc = (s: string) =>
+  s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+const linkify = (s: string) => esc(s).replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}" style="color:${b.accent}">${u}</a>`);
+
+const shell = (body: string) => `<!doctype html><html><body style="margin:0;background:${b.paper};font-family:Arial,sans-serif;color:${b.ink}">
+<div style="max-width:560px;margin:0 auto;padding:32px 24px">
+<p style="font-weight:700;font-size:20px;margin:0 0 24px">${esc(site.name)}</p>
+${body}
+<p style="margin-top:32px;font-size:12px;color:${b.muted}">${esc(site.name)} · ${esc(formatPhone(site.phone))} · ${esc(site.url.replace(/^https?:\/\//, ""))}</p>
+</div></body></html>`;
+
+type LeadLike = { name: string | null; email: string | null; phone: string | null; message: string | null; source: string };
+
+/** Alert to the business about a new lead. */
+export function newLeadEmail(lead: LeadLike) {
+  const who = lead.name || (lead.phone ? formatPhone(lead.phone) : lead.email) || "someone";
+  const rows: [string, string | null][] = [
+    ["Name", lead.name],
+    ["Email", lead.email],
+    ["Phone", lead.phone ? formatPhone(lead.phone) : null],
+    ["From", SOURCE_LABELS[lead.source] ?? lead.source],
+  ];
+  return {
+    subject: `New lead: ${who}`,
+    html: shell(`<h1 style="font-size:22px;margin:0 0 16px">New lead</h1>
+<table style="border-collapse:collapse;font-size:14px">${rows
+      .filter(([, v]) => v)
+      .map(([k, v]) => `<tr><td style="padding:4px 16px 4px 0;color:${b.muted}">${k}</td><td>${esc(v!)}</td></tr>`)
+      .join("")}</table>
+${lead.message ? `<p style="white-space:pre-wrap;background:#fff;border:1px solid ${b.border};border-radius:12px;padding:16px;font-size:14px">${esc(lead.message)}</p>` : ""}
+<p style="font-size:14px"><a href="${site.url}/admin" style="color:${b.accent}">See all leads</a></p>`),
+  };
+}
+
+/** Confirmation to the person who filled in the form. */
+export function contactConfirmationEmail(lead: LeadLike) {
+  const first = lead.name?.split(" ")[0] || "there";
+  return {
+    subject: `Thanks, ${first}. We got your message`,
+    html: shell(`<h1 style="font-size:22px;margin:0 0 16px">Thanks, ${esc(first)}!</h1>
+<p style="font-size:15px;line-height:1.6">We got your message and we'll get back to you soon.</p>
+<p style="font-size:15px;line-height:1.6">Need us sooner? Call <a href="tel:${site.phone}" style="color:${b.accent}">${esc(formatPhone(site.phone))}</a>.</p>
+<p style="font-size:15px;line-height:1.6">– ${esc(site.owner)}, ${esc(site.name)}</p>`),
+  };
+}
+
+/** Forward of a text someone sent to the business number. */
+export function inboundTextEmail(from: string, body: string) {
+  return {
+    subject: `New text from ${formatPhone(from)}`,
+    html: shell(`<h1 style="font-size:22px;margin:0 0 16px">New text message</h1>
+<p style="font-size:14px;color:${b.muted}">From <a href="sms:${esc(from)}" style="color:${b.accent}">${esc(formatPhone(from))}</a>. Reply from your phone by texting them back.</p>
+<p style="white-space:pre-wrap;background:#fff;border:1px solid ${b.border};border-radius:12px;padding:16px;font-size:14px">${esc(body)}</p>`),
+  };
+}
+
+/** Email version of an automation text, for leads we can't text. */
+export function automationEmail(text: string) {
+  return shell(`<p style="font-size:15px;line-height:1.6">${linkify(text)}</p>
+<p style="font-size:15px;line-height:1.6">– ${esc(site.owner)}, ${esc(site.name)}</p>`);
+}
