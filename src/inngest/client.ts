@@ -7,7 +7,7 @@ import { site } from "@/site.config";
  * Every background event the site sends. Modules in src/modules/ listen for these.
  *   lead/created   a new lead was saved (form, missed call, booking, text)
  *   booking/created a Cal.com booking came in (or was rescheduled)
- *   job/completed  staff marked a lead "Job done" in /admin
+ *   job/completed  staff moved a job to Done on the /admin pipeline
  *   call/missed    a call to the Twilio number wasn't answered
  *   sms/received   someone texted the Twilio number
  */
