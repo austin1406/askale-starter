@@ -56,6 +56,8 @@ booking yourself). Every key goes in Vercel's Environment Variables, never in th
       Free plan → **Create new project**. Wait ~2 minutes.
 - [ ] Create the tables: left sidebar **SQL Editor → New query**. Open
       `supabase/migrations/20261128000000_starter_schema.sql`, copy all of it, paste, **Run**.
+      Then do the same, in order, for every later file in `supabase/migrations/` (e.g.
+      `20261205000000_contacts_and_pipeline.sql`, the customers + pipeline CRM).
       You should see "Success. No rows returned".
 - [ ] Check RLS: **Database → Tables**. `leads`, `bookings`, `messages`, `sms_opt_outs` all show
       **RLS enabled**. Also run **Advisors → Security Advisor**: no errors.
@@ -146,7 +148,7 @@ Create each service's piece, then add all keys to Vercel in one go.
 - [ ] Redeploy. `/admin` → **Automations** shows every module you switched on as **On**
       (not "Needs setup").
 - [ ] Test each: call the number and don't answer (text-back), text it after hours, make a test
-      booking, mark a test lead **Job done** (review request). Then delete the test leads.
+      booking, drag a test job to **Done** on the pipeline (review request). Then delete the test leads.
 
 **Monitoring**
 - [ ] **Better Stack**: uptime.betterstack.com → **Monitors → Create monitor** → URL
@@ -192,8 +194,9 @@ Create each service's piece, then add all keys to Vercel in one go.
 
 ## Phase 8 · Hand over
 
-- [ ] Send the client: their `/admin` link and how to sign in (email link, no password), how to mark
-      a job **Job done**, and a short walkthrough video.
+- [ ] Send the client: their `/admin` link and how to sign in (email link, no password), how to use
+      the **Pipeline** (drag a job to Done to send the review request) and **Customers** pages, and a
+      short walkthrough video.
 - [ ] Start the monthly care plan (Stripe Payment Link for $50 or $100).
 - [ ] Add the client to the Project status dashboard.
 
