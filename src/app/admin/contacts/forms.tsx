@@ -34,7 +34,7 @@ function Status({ state, saved }: { state: FormState; saved?: string }) {
   return null;
 }
 
-function DetailFields({ c }: { c?: Pick<Contact, "name" | "email" | "phone"> }) {
+function DetailFields({ c }: { c?: Pick<Contact, "name" | "email" | "phone"> & { tags?: string[] } }) {
   return (
     <div className="grid gap-4 sm:grid-cols-3">
       <div className="space-y-1.5">
@@ -48,6 +48,10 @@ function DetailFields({ c }: { c?: Pick<Contact, "name" | "email" | "phone"> }) 
       <div className="space-y-1.5">
         <Label htmlFor="c-email">Email</Label>
         <Input id="c-email" name="email" type="email" defaultValue={c?.email ?? ""} autoComplete="off" maxLength={254} />
+      </div>
+      <div className="space-y-1.5 sm:col-span-3">
+        <Label htmlFor="c-tags">Tags</Label>
+        <Input id="c-tags" name="tags" defaultValue={c?.tags?.join(", ") ?? ""} autoComplete="off" placeholder="vip, repeat, irving (comma between tags)" />
       </div>
     </div>
   );
@@ -80,7 +84,7 @@ export function AddCustomerForm() {
   );
 }
 
-export function EditContactForm({ contact }: { contact: Contact }) {
+export function EditContactForm({ contact }: { contact: Contact & { tags: string[] } }) {
   const [state, action, pending] = useActionState(updateContact, {});
   return (
     <form action={action} noValidate className="space-y-4">

@@ -14,7 +14,7 @@ and all 11 must-haves built in.
 | Brand colours / fonts | `src/app/globals.css` / `src/app/layout.tsx` |
 | Pages: home, services, about, FAQ, contact, privacy | `src/app/` |
 | Contact form (Zod + Upstash rate limit + Turnstile + honeypot) | `src/components/contact-form.tsx`, `src/app/contact/actions.ts` |
-| Client dashboard at `/admin` (magic-link login): pipeline board + customers CRM | `src/app/admin/`, `docs/setup-admin.md` |
+| Client dashboard at `/admin` (magic-link login) with a CRM: pipeline, customers, tasks, inbox, quotes, reports | `src/app/admin/`, `docs/setup-admin.md`, `docs/crm.md` |
 | Database tables + RLS | `supabase/migrations/` |
 | Automation modules (Inngest) | `src/modules/`, `docs/automations.md` |
 | Twilio + Cal.com webhooks | `src/app/api/twilio/`, `src/app/api/webhooks/cal/` |

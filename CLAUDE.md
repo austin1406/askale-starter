@@ -36,7 +36,7 @@ Guidance for Claude when working in this repo. Keep it short; update it whenever
 - `src/inngest/`: background job client and event list; `src/modules/`: the job functions (core + automation modules), served at `/api/inngest`
 - `src/emails/`: email templates
 - `supabase/migrations/`: all schema changes, as SQL migrations
-- `docs/`: setup guides (start with `docs/new-client-checklist.md`)
+- `docs/`: setup guides (start with `docs/new-client-checklist.md`; CRM in `docs/crm.md`)
 - `src/site.config.ts`: all brand and business content
 - `src/app/globals.css`: brand color tokens (change colors there, not in components)
 

@@ -16,20 +16,11 @@ Sign-in is by **magic link**: type your email, click the link in your inbox, you
 
 Anyone else, including a real Supabase user without a role, is sent back to the login page.
 
-## Pipeline and customers (the simple CRM)
+## The CRM
 
-- **Customers** (`/admin/contacts`): one record per person. Every lead (form, booking, missed call,
-  text) is linked to a customer automatically by phone, then email, so a repeat customer's jobs,
-  texts, emails, bookings and notes show on one page (`/admin/contacts/<id>`). Staff can edit the
-  details (their jobs pick up the change, so automations reach the new number), add and delete notes,
-  add a new job, and add customers by hand for phone calls and walk-ins (no automatic texts for those).
-- **Pipeline** (`/admin`): each job is a card in **New → Contacted → Quoted → Booked → Done**, plus
-  **Lost**. Drag a card with a mouse, or use its menu on a phone. Moving a job to **Done** starts the
-  review request, rebooking reminder and referral ask (whichever are on). Done and Lost show their
-  latest 25; older ones stay on each customer's page.
-- Tables: `contacts` and `contact_notes`, plus `leads.contact_id`, in
-  `supabase/migrations/20261205000000_contacts_and_pipeline.sql`. Same RLS rules as everything else.
-  Contacts can't be deleted from `/admin` (on purpose); do it in Supabase if a client asks.
+Customers, the pipeline board, tags, tasks, CSV export, and (by plan) the inbox, quotes → Stripe
+invoices, reports and CSV import. What each does, which plan gets it, and the switches in
+`site.config.ts`: **`docs/crm.md`**.
 
 ## How it is protected
 

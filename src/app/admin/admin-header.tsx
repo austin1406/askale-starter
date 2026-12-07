@@ -3,10 +3,14 @@ import Link from "next/link";
 import { signOut } from "@/app/admin/actions";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { site } from "@/site.config";
 
+// Inbox and Reports only show when this client's plan includes them (site.crm).
 const NAV = [
-  { href: "/admin", label: "Pipeline", key: "pipeline" },
-  { href: "/admin/contacts", label: "Customers", key: "contacts" },
+  { href: "/admin", label: "Pipeline", key: "pipeline", show: true },
+  { href: "/admin/contacts", label: "Customers", key: "contacts", show: true },
+  { href: "/admin/inbox", label: "Inbox", key: "inbox", show: site.crm.inbox.enabled },
+  { href: "/admin/reports", label: "Reports", key: "reports", show: site.crm.reports.enabled },
 ] as const;
 
 /** Title, who's signed in, the admin menu and Sign out. Shared by every admin page. */
@@ -24,8 +28,8 @@ export function AdminHeader({ title, email, current }: { title: string; email: s
           </Button>
         </form>
       </div>
-      <nav aria-label="Admin" className="mt-6 flex gap-1 border-b border-border">
-        {NAV.map((item) => (
+      <nav aria-label="Admin" className="mt-6 flex gap-1 overflow-x-auto border-b border-border">
+        {NAV.filter((item) => item.show).map((item) => (
           <Link
             key={item.key}
             href={item.href}

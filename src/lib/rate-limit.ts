@@ -39,3 +39,22 @@ export async function checkLoginRateLimit(ip: string) {
   const { success } = await loginLimiter.limit(ip);
   return { ok: success, skipped: false };
 }
+
+/**
+ * Texts and emails sent by hand from /admin: 30 per signed-in user per 10 minutes. Stops a stuck
+ * button or a leaked session from burning through the month's texts.
+ */
+const adminSendLimiter = hasEnv("UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN")
+  ? new Ratelimit({
+      redis: Redis.fromEnv(),
+      limiter: Ratelimit.slidingWindow(30, "10 m"),
+      prefix: `${site.slug}:rl:admin-send`,
+      analytics: false,
+    })
+  : null;
+
+export async function checkAdminSendRateLimit(userKey: string) {
+  if (!adminSendLimiter) return { ok: true as const, skipped: true };
+  const { success } = await adminSendLimiter.limit(userKey);
+  return { ok: success, skipped: false };
+}

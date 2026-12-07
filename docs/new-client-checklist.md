@@ -42,6 +42,9 @@ booking yourself). Every key goes in Vercel's Environment Variables, never in th
       `https://client-slug.vercel.app` for now.
 - [ ] **Modules**: website-only plan → set every `enabled` to `false`. Automations plan → switch on
       what you agreed (offer 1–3 first) and tweak the message wording with the client.
+- [ ] **CRM** (`crm` in the same file, details in `docs/crm.md`): website-only plan → `inbox.enabled: false`.
+      Paid upgrades (`quotes`, `reports`, `import`) stay `false` unless the client bought them.
+      Quotes → also do the Stripe steps in `docs/crm.md` at launch.
 - [ ] `src/app/globals.css`: brand colours (and the same values in `site.brand` in the config).
 - [ ] `src/app/layout.tsx`: the two fonts. Logo file in `public/` (see `src/components/logo.tsx`).
       Replace `src/app/icon.svg` with their icon.
@@ -57,9 +60,10 @@ booking yourself). Every key goes in Vercel's Environment Variables, never in th
 - [ ] Create the tables: left sidebar **SQL Editor → New query**. Open
       `supabase/migrations/20261128000000_starter_schema.sql`, copy all of it, paste, **Run**.
       Then do the same, in order, for every later file in `supabase/migrations/` (e.g.
-      `20261205000000_contacts_and_pipeline.sql`, the customers + pipeline CRM).
+      `20261205000000_contacts_and_pipeline.sql` and `20261207000000_crm_upgrades.sql`, the CRM).
       You should see "Success. No rows returned".
-- [ ] Check RLS: **Database → Tables**. `leads`, `bookings`, `messages`, `sms_opt_outs` all show
+- [ ] Check RLS: **Database → Tables**. `leads`, `bookings`, `messages`, `sms_opt_outs`, `contacts`,
+      `contact_notes`, `tasks`, `quotes` all show
       **RLS enabled**. Also run **Advisors → Security Advisor**: no errors.
 - [ ] Keys: **Project Settings → API Keys**. Note the Project URL, the publishable/anon key and the
       secret/service_role key (for Phase 4).
@@ -195,8 +199,9 @@ Create each service's piece, then add all keys to Vercel in one go.
 ## Phase 8 · Hand over
 
 - [ ] Send the client: their `/admin` link and how to sign in (email link, no password), how to use
-      the **Pipeline** (drag a job to Done to send the review request) and **Customers** pages, and a
-      short walkthrough video.
+      the **Pipeline** (drag a job to Done to send the review request), **Customers** (notes, tags,
+      tasks, job value) and, if in their plan, **Inbox**, quotes and **Reports**, and a short
+      walkthrough video.
 - [ ] Start the monthly care plan (Stripe Payment Link for $50 or $100).
 - [ ] Add the client to the Project status dashboard.
 

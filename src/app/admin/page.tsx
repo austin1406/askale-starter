@@ -6,8 +6,11 @@ import { AdminHeader } from "@/app/admin/admin-header";
 import { Automations } from "@/app/admin/automations";
 import { PipelineBoard, type BoardLead } from "@/app/admin/pipeline-board";
 import { SystemStatus } from "@/app/admin/system-status";
+import { TaskForm } from "@/app/admin/crm-forms";
+import { TaskList, type TaskRow } from "@/app/admin/task-list";
+import { localDate } from "@/lib/hours";
 import { requireStaff } from "@/lib/admin-auth";
-import { type Booking, type Lead, type MessageRow } from "@/lib/leads";
+import { displayName, type Booking, type Lead, type MessageRow } from "@/lib/leads";
 import { formatPhone } from "@/lib/phone";
 import { site } from "@/site.config";
 
@@ -34,7 +37,9 @@ const LEAD_COLUMNS = "id, created_at, name, email, phone, message, source, stage
 async function Dashboard() {
   const { supabase, email, role } = await requireStaff();
   // Every read runs as the signed-in user: the "Staff can read …" RLS policies decide what comes back.
-  const [openRes, doneRes, lostRes, bookingsRes, messagesRes] = await Promise.all([
+  const now = new Date();
+  const weekAhead = new Date(now.getTime() + 7 * 86400_000).toISOString();
+  const [openRes, doneRes, lostRes, bookingsRes, messagesRes, tasksRes] = await Promise.all([
     supabase
       .from("leads")
       .select(LEAD_COLUMNS)
@@ -65,7 +70,19 @@ async function Dashboard() {
       .select("id, created_at, channel, direction, kind, to_address, from_address, body, status")
       .order("created_at", { ascending: false })
       .limit(30),
+    supabase
+      .from("tasks")
+      .select("id, created_at, contact_id, lead_id, title, due_at, done_at, author_email, contacts(id, name, phone, email)")
+      .is("done_at", null)
+      .lte("due_at", weekAhead)
+      .order("due_at")
+      .limit(50),
   ]);
+  type TaskWithContact = TaskRow & { contacts: { id: string; name: string | null; phone: string | null; email: string | null } | null };
+  const tasks: TaskRow[] = ((tasksRes.data ?? []) as unknown as TaskWithContact[]).map(({ contacts, ...t }) => ({
+    ...t,
+    contact: contacts ? { id: contacts.id, label: displayName(contacts) } : null,
+  }));
   const leadsError = openRes.error ?? doneRes.error ?? lostRes.error;
   const leads = [...(openRes.data ?? []), ...(doneRes.data ?? []), ...(lostRes.data ?? [])] as Lead[];
   const board: BoardLead[] = leads.map((l) => ({ ...l, when: dateFmt.format(new Date(l.created_at)) }));
@@ -81,6 +98,21 @@ async function Dashboard() {
           <SystemStatus />
         </div>
       )}
+
+      <section aria-labelledby="todo-heading" className="mt-10 grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <div>
+          <h2 id="todo-heading" className="font-display text-2xl font-semibold">
+            To-do
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">Overdue and due in the next 7 days.</p>
+          <div className="mt-4">
+            <TaskList tasks={tasks} empty="Nothing due. Add a reminder here or on a customer's page." />
+          </div>
+        </div>
+        <div className="rounded-2xl border border-border bg-card p-5 lg:mt-14">
+          <TaskForm today={localDate()} tomorrow={localDate(1)} />
+        </div>
+      </section>
 
       <div className="mt-12 flex flex-wrap items-end justify-between gap-3">
         <div>
