@@ -1,7 +1,8 @@
 # Admin login (magic link) and dashboard
 
-`/admin` is where the client sees their leads, upcoming bookings, every automated text and email,
-and which automations are on. Clients never log in to Supabase. Askale also logs in here and sees
+`/admin` is where the client runs their customers: a drag-and-drop **Pipeline** of jobs, a
+**Customers** list with each customer's full history and notes, upcoming bookings, every automated
+text and email, and which automations are on. Clients never log in to Supabase. Askale also logs in here and sees
 one extra section, **System status**.
 
 Sign-in is by **magic link**: type your email, click the link in your inbox, you're in. No passwords.
@@ -11,9 +12,15 @@ Sign-in is by **magic link**: type your email, click the link in your inbox, you
 | Role (`app_metadata.role`) | Who | Sees |
 |---|---|---|
 | `admin` | Askale | Everything, including System status and missing-key warnings |
-| `client` | The business owner (and staff they ask for) | Leads, bookings, messages, automations |
+| `client` | The business owner (and staff they ask for) | Pipeline, customers, bookings, messages, automations |
 
 Anyone else, including a real Supabase user without a role, is sent back to the login page.
+
+## The CRM
+
+Customers, the pipeline board, tags, tasks, CSV export, and (by plan) the inbox, quotes → Stripe
+invoices, reports and CSV import. What each does, which plan gets it, and the switches in
+`site.config.ts`: **`docs/crm.md`**.
 
 ## How it is protected
 

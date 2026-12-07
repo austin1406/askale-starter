@@ -64,3 +64,49 @@ export function automationEmail(text: string) {
   return shell(`<p style="font-size:15px;line-height:1.6">${linkify(text)}</p>
 <p style="font-size:15px;line-height:1.6">– ${esc(site.owner)}, ${esc(site.name)}</p>`);
 }
+
+/** A message staff wrote in /admin. Replies go to the business inbox (replyTo). */
+export function personalEmail(text: string) {
+  return shell(`<p style="font-size:15px;line-height:1.6;white-space:pre-wrap">${linkify(text)}</p>
+<p style="font-size:15px;line-height:1.6">– ${esc(site.name)}</p>`);
+}
+
+type QuoteLike = { number: number; items: { description: string; quantity: number; unit_cents: number }[]; tax_cents: number; total_cents: number; note: string | null };
+const money = (c: number) => `$${(c / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+/** A quote for the customer to look over before they're invoiced. */
+export function quoteEmail(q: QuoteLike, name: string | null) {
+  const label = `Quote #${String(q.number).padStart(4, "0")}`;
+  const rows = q.items
+    .map(
+      (i) =>
+        `<tr><td style="padding:8px 0;border-bottom:1px solid ${b.border}">${esc(i.description)}${i.quantity !== 1 ? ` × ${i.quantity}` : ""}</td><td style="padding:8px 0;border-bottom:1px solid ${b.border};text-align:right">${money(Math.round(i.quantity * i.unit_cents))}</td></tr>`,
+    )
+    .join("");
+  return {
+    subject: `${label} from ${site.shortName}`,
+    html: shell(`<h1 style="font-size:22px;margin:0 0 8px">${esc(label)}</h1>
+<p style="font-size:15px;line-height:1.6">Hi ${esc(name?.split(/\s+/)[0] || "there")}, here's your quote from ${esc(site.name)}.</p>
+<table style="width:100%;border-collapse:collapse;font-size:14px">${rows}
+${q.tax_cents ? `<tr><td style="padding:8px 0;color:${b.muted}">Tax</td><td style="padding:8px 0;text-align:right">${money(q.tax_cents)}</td></tr>` : ""}
+<tr><td style="padding:12px 0;font-weight:700">Total</td><td style="padding:12px 0;text-align:right;font-weight:700">${money(q.total_cents)}</td></tr></table>
+${q.note ? `<p style="font-size:14px;line-height:1.6;white-space:pre-wrap;color:${b.muted}">${esc(q.note)}</p>` : ""}
+<p style="font-size:15px;line-height:1.6">Questions, or ready to go ahead? Just reply to this email or call ${esc(formatPhone(site.phone))}.</p>`),
+  };
+}
+
+/** Daily to-do email to the business. */
+export function taskDigestEmail(tasks: { title: string; due: string; who: string | null; overdue: boolean }[], adminUrl: string) {
+  const list = tasks
+    .map(
+      (t) =>
+        `<li style="margin:0 0 10px">${t.overdue ? `<strong style="color:#b42318">Overdue · </strong>` : ""}${esc(t.title)}${t.who ? ` <span style="color:${b.muted}">(${esc(t.who)})</span>` : ""}<br><span style="font-size:12px;color:${b.muted}">${esc(t.due)}</span></li>`,
+    )
+    .join("");
+  return {
+    subject: `${tasks.length} ${tasks.length === 1 ? "task" : "tasks"} for today`,
+    html: shell(`<h1 style="font-size:22px;margin:0 0 16px">Today's to-do list</h1>
+<ul style="padding-left:18px;font-size:15px;line-height:1.5">${list}</ul>
+<p><a href="${esc(adminUrl)}" style="color:${b.accent}">Open your dashboard</a></p>`),
+  };
+}

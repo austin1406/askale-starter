@@ -1,12 +1,16 @@
 import { Suspense } from "react";
 
-import { signOut } from "@/app/admin/actions";
+import Link from "next/link";
+
+import { AdminHeader } from "@/app/admin/admin-header";
 import { Automations } from "@/app/admin/automations";
-import { StageSelect } from "@/app/admin/stage-select";
+import { PipelineBoard, type BoardLead } from "@/app/admin/pipeline-board";
 import { SystemStatus } from "@/app/admin/system-status";
-import { Button } from "@/components/ui/button";
+import { TaskForm } from "@/app/admin/crm-forms";
+import { TaskList, type TaskRow } from "@/app/admin/task-list";
+import { localDate } from "@/lib/hours";
 import { requireStaff } from "@/lib/admin-auth";
-import { LEAD_STAGES, SOURCE_LABELS, STAGE_LABELS, type Booking, type Lead, type MessageRow } from "@/lib/leads";
+import { displayName, type Booking, type Lead, type MessageRow } from "@/lib/leads";
 import { formatPhone } from "@/lib/phone";
 import { site } from "@/site.config";
 
@@ -26,15 +30,34 @@ const dateFmt = new Intl.DateTimeFormat("en-US", {
   timeZone: site.timeZone,
 });
 
+/** Done and Lost only show their most recent cards; the rest are on each customer's page. */
+const CLOSED_LIMIT = 25;
+const LEAD_COLUMNS = "id, created_at, name, email, phone, message, source, stage, sms_consent, contact_id, completed_at";
+
 async function Dashboard() {
   const { supabase, email, role } = await requireStaff();
   // Every read runs as the signed-in user: the "Staff can read …" RLS policies decide what comes back.
-  const [leadsRes, bookingsRes, messagesRes] = await Promise.all([
+  const now = new Date();
+  const weekAhead = new Date(now.getTime() + 7 * 86400_000).toISOString();
+  const [openRes, doneRes, lostRes, bookingsRes, messagesRes, tasksRes] = await Promise.all([
     supabase
       .from("leads")
-      .select("id, created_at, name, email, phone, message, source, stage, sms_consent")
+      .select(LEAD_COLUMNS)
+      .not("stage", "in", "(completed,lost)")
       .order("created_at", { ascending: false })
-      .limit(200),
+      .limit(300),
+    supabase
+      .from("leads")
+      .select(LEAD_COLUMNS)
+      .eq("stage", "completed")
+      .order("completed_at", { ascending: false, nullsFirst: false })
+      .limit(CLOSED_LIMIT),
+    supabase
+      .from("leads")
+      .select(LEAD_COLUMNS)
+      .eq("stage", "lost")
+      .order("created_at", { ascending: false })
+      .limit(CLOSED_LIMIT),
     supabase
       .from("bookings")
       .select("id, title, name, email, phone, starts_at, status")
@@ -47,25 +70,28 @@ async function Dashboard() {
       .select("id, created_at, channel, direction, kind, to_address, from_address, body, status")
       .order("created_at", { ascending: false })
       .limit(30),
+    supabase
+      .from("tasks")
+      .select("id, created_at, contact_id, lead_id, title, due_at, done_at, author_email, contacts(id, name, phone, email)")
+      .is("done_at", null)
+      .lte("due_at", weekAhead)
+      .order("due_at")
+      .limit(50),
   ]);
-  const leads = (leadsRes.data ?? []) as Lead[];
+  type TaskWithContact = TaskRow & { contacts: { id: string; name: string | null; phone: string | null; email: string | null } | null };
+  const tasks: TaskRow[] = ((tasksRes.data ?? []) as unknown as TaskWithContact[]).map(({ contacts, ...t }) => ({
+    ...t,
+    contact: contacts ? { id: contacts.id, label: displayName(contacts) } : null,
+  }));
+  const leadsError = openRes.error ?? doneRes.error ?? lostRes.error;
+  const leads = [...(openRes.data ?? []), ...(doneRes.data ?? []), ...(lostRes.data ?? [])] as Lead[];
+  const board: BoardLead[] = leads.map((l) => ({ ...l, when: dateFmt.format(new Date(l.created_at)) }));
   const bookings = (bookingsRes.data ?? []) as Booking[];
   const messages = (messagesRes.data ?? []) as MessageRow[];
-  const counts = Object.fromEntries(LEAD_STAGES.map((s) => [s, leads.filter((l) => l.stage === s).length]));
 
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-3xl font-semibold">{site.shortName} dashboard</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Signed in as {email}</p>
-        </div>
-        <form action={signOut}>
-          <Button type="submit" variant="ghost" size="sm">
-            Sign out
-          </Button>
-        </form>
-      </div>
+      <AdminHeader title={`${site.shortName} dashboard`} email={email} current="pipeline" />
 
       {role === "admin" && (
         <div className="mt-10">
@@ -73,59 +99,43 @@ async function Dashboard() {
         </div>
       )}
 
-      <h2 className="font-display mt-12 text-2xl font-semibold">Leads</h2>
-      <p className="mt-1 text-sm text-muted-foreground">Mark a lead &quot;Job done&quot; to send the review request and other follow-ups that are switched on.</p>
-      <ul className="mt-4 flex flex-wrap gap-2 font-mono text-xs">
-        {LEAD_STAGES.map((s) => (
-          <li key={s} className="rounded-full border border-border bg-card px-3 py-1">
-            {STAGE_LABELS[s]}: {counts[s]}
-          </li>
-        ))}
-      </ul>
+      <section aria-labelledby="todo-heading" className="mt-10 grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <div>
+          <h2 id="todo-heading" className="font-display text-2xl font-semibold">
+            To-do
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">Overdue and due in the next 7 days.</p>
+          <div className="mt-4">
+            <TaskList tasks={tasks} empty="Nothing due. Add a reminder here or on a customer's page." />
+          </div>
+        </div>
+        <div className="rounded-2xl border border-border bg-card p-5 lg:mt-14">
+          <TaskForm today={localDate()} tomorrow={localDate(1)} />
+        </div>
+      </section>
 
-      {leadsRes.error && (
+      <div className="mt-12 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="font-display text-2xl font-semibold">Pipeline</h2>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+            Drag a job to the next stage, or use its menu. Moving it to Done sends the review request and other follow-ups
+            that are switched on, after their wait. Move it back before then to cancel them.
+          </p>
+        </div>
+        <Link href="/admin/contacts#add" className="text-sm font-medium text-accent underline underline-offset-4">
+          Add a customer or job
+        </Link>
+      </div>
+
+      {leadsError && (
         <p role="alert" className="mt-6 rounded-lg bg-muted px-3 py-2 text-sm text-destructive">
-          Couldn&apos;t load leads: {leadsRes.error.message}
+          Couldn&apos;t load leads: {leadsError.message}
         </p>
       )}
-      {!leadsRes.error && leads.length === 0 && <p className="mt-8 text-muted-foreground">No leads yet.</p>}
 
-      <ul className="mt-6 space-y-4">
-        {leads.map((lead) => (
-          <li key={lead.id} className="rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-soft)]">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="font-medium">
-                  {lead.name ?? (lead.phone ? formatPhone(lead.phone) : lead.email)}
-                  <span className="ml-2 font-mono text-xs text-muted-foreground">{SOURCE_LABELS[lead.source] ?? lead.source}</span>
-                </p>
-                <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-                  {lead.email && (
-                    <a className="text-accent underline underline-offset-4" href={`mailto:${lead.email}`}>
-                      {lead.email}
-                    </a>
-                  )}
-                  {lead.phone && (
-                    <a className="text-accent underline underline-offset-4" href={`tel:${lead.phone}`}>
-                      {formatPhone(lead.phone)}
-                    </a>
-                  )}
-                  {lead.phone && !lead.sms_consent && lead.source === "website_form" && (
-                    <span className="text-muted-foreground">no texts</span>
-                  )}
-                </p>
-              </div>
-              <div className="flex items-center gap-3">
-                <time className="font-mono text-xs text-muted-foreground" dateTime={lead.created_at}>
-                  {dateFmt.format(new Date(lead.created_at))}
-                </time>
-                <StageSelect id={lead.id} stage={lead.stage} />
-              </div>
-            </div>
-            {lead.message && <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{lead.message}</p>}
-          </li>
-        ))}
-      </ul>
+      <div className="mt-6">
+        <PipelineBoard leads={board} closedLimit={CLOSED_LIMIT} />
+      </div>
 
       <div className="mt-12 grid gap-8 lg:grid-cols-2">
         <section>

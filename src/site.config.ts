@@ -159,6 +159,28 @@ export const site = {
   },
   /** Texts per month across all modules (plan cap). Sending stops for the month after this. */
   smsMonthlyCap: 500,
+
+  // ── CRM in /admin ───────────────────────────────────────────────────────────
+  /**
+   * Customers, notes, the pipeline, tags, CSV export and tasks are in every plan and always on.
+   * These switches are the extras (docs/setup-admin.md):
+   *   inbox  = automation plans only ($100 and $75/mo). Texts count toward smsMonthlyCap.
+   *   quotes, reports, import = paid upgrades, off unless the client pays for them.
+   */
+  crm: {
+    /** Daily email to the business (CONTACT_TO_EMAIL) with today's and overdue tasks. Hour is 0-23 in timeZone. */
+    taskDigest: { enabled: true, hour: 7 },
+    inbox: { enabled: true },
+    quotes: {
+      enabled: false,
+      /** Sales tax added to quotes, e.g. 8.25. 0 = no tax line. */
+      taxRatePercent: 0,
+      /** Days the customer has to pay a Stripe invoice. */
+      daysUntilDue: 7,
+    },
+    reports: { enabled: false },
+    import: { enabled: false },
+  },
 } as const;
 
 export type Site = typeof site;
