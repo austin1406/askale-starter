@@ -1,12 +1,15 @@
+import { formatPhone } from "@/lib/phone";
+
 /** Pipeline stages; must match the check constraint on public.leads.stage. */
-export const LEAD_STAGES = ["new", "contacted", "booked", "completed", "lost"] as const;
+export const LEAD_STAGES = ["new", "contacted", "quoted", "booked", "completed", "lost"] as const;
 export type LeadStage = (typeof LEAD_STAGES)[number];
 
 export const STAGE_LABELS: Record<LeadStage, string> = {
   new: "New",
   contacted: "Contacted",
+  quoted: "Quoted",
   booked: "Booked",
-  completed: "Job done",
+  completed: "Done",
   lost: "Lost",
 };
 
@@ -28,6 +31,8 @@ export type Lead = {
   source: string;
   stage: LeadStage;
   sms_consent: boolean;
+  contact_id?: string | null;
+  completed_at?: string | null;
 };
 
 export type Booking = {
@@ -36,6 +41,7 @@ export type Booking = {
   name: string | null;
   email: string | null;
   phone: string | null;
+  lead_id?: string | null;
   starts_at: string;
   status: "booked" | "cancelled" | "rescheduled";
 };
@@ -51,3 +57,27 @@ export type MessageRow = {
   body: string;
   status: string;
 };
+
+/** A customer record: every lead (job) from the same phone or email is linked to one. */
+export type Contact = {
+  id: string;
+  created_at: string;
+  updated_at: string;
+  name: string | null;
+  email: string | null;
+  phone: string | null;
+};
+
+export type ContactNote = {
+  id: string;
+  created_at: string;
+  contact_id: string;
+  lead_id: string | null;
+  body: string;
+  author_email: string | null;
+};
+
+/** What to call someone in a list: their name, else their phone or email. */
+export function displayName(p: { name: string | null; phone: string | null; email: string | null }) {
+  return p.name || (p.phone ? formatPhone(p.phone) : p.email) || "Unknown";
+}

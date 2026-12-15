@@ -78,3 +78,33 @@ export function formatWhen(iso: string) {
     .format(new Date(iso))
     .replace(/, (\d{1,2}:\d{2})/, " at $1");
 }
+
+/**
+ * A wall-clock time in the business's time zone ("2026-12-08", "09:00") → the real moment (Date).
+ * Used for task due times typed in /admin. Handles daylight saving.
+ */
+export function zonedTime(date: string, time: string, timeZone: string = site.timeZone) {
+  const [y, mo, d] = date.split("-").map(Number);
+  const [h, mi] = time.split(":").map(Number);
+  const asUtc = Date.UTC(y, mo - 1, d, h, mi);
+  const offsetAt = (t: number) => {
+    const p = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(new Date(t));
+    const g = (type: string) => Number(p.find((x) => x.type === type)?.value);
+    return Date.UTC(g("year"), g("month") - 1, g("day"), g("hour"), g("minute")) - t;
+  };
+  const first = asUtc - offsetAt(asUtc);
+  return new Date(asUtc - offsetAt(first));
+}
+
+/** Today's date ("2026-12-08") in the business's time zone, plus n days. */
+export function localDate(addDays = 0, from = new Date()) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: site.timeZone }).format(new Date(from.getTime() + addDays * 86400_000));
+}

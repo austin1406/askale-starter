@@ -88,7 +88,7 @@ export async function POST(request: Request) {
     const { data: existing } = await match.neq("stage", "lost").order("created_at", { ascending: false }).limit(1).maybeSingle();
     if (existing) {
       leadId = existing.id;
-      await db.from("leads").update({ stage: "booked" }).eq("id", leadId).in("stage", ["new", "contacted"]);
+      await db.from("leads").update({ stage: "booked" }).eq("id", leadId).in("stage", ["new", "contacted", "quoted"]);
     } else {
       const { data } = await db
         .from("leads")

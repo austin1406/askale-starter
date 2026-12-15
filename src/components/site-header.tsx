@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Suspense } from "react";
 import { usePathname } from "next/navigation";
 import { Menu } from "lucide-react";
 
@@ -12,9 +13,24 @@ import { site } from "@/site.config";
 
 const nav = site.nav;
 
+/**
+ * The pathname is only used to highlight the current page. Pages with a dynamic URL that isn't
+ * known at build time (e.g. /admin/contacts/[id]) can't read it while prerendering, so those
+ * show the same header without a highlight until it streams in. Static pages are unaffected.
+ */
 export function SiteHeader() {
-  const pathname = usePathname();
+  return (
+    <Suspense fallback={<HeaderView pathname="" />}>
+      <HeaderWithPath />
+    </Suspense>
+  );
+}
 
+function HeaderWithPath() {
+  return <HeaderView pathname={usePathname()} />;
+}
+
+function HeaderView({ pathname }: { pathname: string }) {
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">

@@ -16,6 +16,8 @@ export async function sendEmail(opts: {
   kind: string;
   replyTo?: string;
   leadId?: string | null;
+  /** What to save in the messages log. Defaults to the subject. */
+  logBody?: string;
 }): Promise<SendResult> {
   if (!hasResend()) {
     console.warn(`[email] Resend not configured; skipped ${opts.kind} email.`);
@@ -41,7 +43,7 @@ export async function sendEmail(opts: {
       kind: opts.kind,
       to_address: opts.to,
       from_address: from,
-      body: opts.subject,
+      body: (opts.logBody ?? opts.subject).slice(0, 2000),
       provider_id: data.id,
     });
   return { sent: true, id: data.id };
