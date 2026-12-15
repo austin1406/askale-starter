@@ -58,3 +58,22 @@ export async function checkAdminSendRateLimit(userKey: string) {
   const { success } = await adminSendLimiter.limit(userKey);
   return { ok: success, skipped: false };
 }
+
+/**
+ * One cheap Redis command (PING) for the health check. Better Stack calls the health check every
+ * few minutes, which keeps a free-plan Upstash database from being archived for inactivity.
+ * Gives up after 3 seconds so a slow Redis can't hang the check.
+ */
+export async function pingRedis(): Promise<"ok" | "not configured" | "unreachable"> {
+  if (!hasEnv("UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN")) return "not configured";
+  try {
+    const timeout = new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error("timed out after 3s")), 3000),
+    );
+    const reply = await Promise.race([Redis.fromEnv().ping(), timeout]);
+    return reply === "PONG" ? "ok" : "unreachable";
+  } catch (err) {
+    console.error("[health] redis check failed:", err instanceof Error ? err.message : err);
+    return "unreachable";
+  }
+}
