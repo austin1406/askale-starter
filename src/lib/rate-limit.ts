@@ -41,6 +41,25 @@ export async function checkLoginRateLimit(ip: string) {
 }
 
 /**
+ * Texts and emails sent by hand from /admin: 30 per signed-in user per 10 minutes. Stops a stuck
+ * button or a leaked session from burning through the month's texts.
+ */
+const adminSendLimiter = hasEnv("UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN")
+  ? new Ratelimit({
+      redis: Redis.fromEnv(),
+      limiter: Ratelimit.slidingWindow(30, "10 m"),
+      prefix: `${site.slug}:rl:admin-send`,
+      analytics: false,
+    })
+  : null;
+
+export async function checkAdminSendRateLimit(userKey: string) {
+  if (!adminSendLimiter) return { ok: true as const, skipped: true };
+  const { success } = await adminSendLimiter.limit(userKey);
+  return { ok: success, skipped: false };
+}
+
+/**
  * One cheap Redis command (PING) for the health check. Better Stack calls the health check every
  * few minutes, which keeps a free-plan Upstash database from being archived for inactivity.
  * Gives up after 3 seconds so a slow Redis can't hang the check.

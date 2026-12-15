@@ -13,12 +13,16 @@ table and shown on `/admin`.
 |---|---|---|---|
 | `leadReply` | Someone fills in the form (or books online) | A text right away (if they ticked the SMS box), then a follow-up after `followUpAfterDays` if the lead is still "New" | Twilio, Inngest |
 | `bookingReminders` | A Cal.com booking is made or moved | A text (or email) `hoursBefore` the appointment; skipped if it was cancelled or moved | Cal.com webhook, Twilio, Inngest |
-| `reviewRequests` | Staff mark a lead **Job done** in `/admin` | The Google review link, `delayHours` later | Inngest (+ Twilio to text) |
+| `reviewRequests` | Staff move a job to **Done** on the `/admin` pipeline | The Google review link, `delayHours` later | Inngest (+ Twilio to text) |
 | `missedCallTextBack` | A call to the Twilio number isn't answered | A text to the caller (once per 12 h per number); the caller becomes a lead | Twilio, Inngest |
 | `afterHoursReply` | Someone texts the Twilio number outside `hours` | A fixed "we're closed, we'll reply when we open" text (once per 12 h) | Twilio, Inngest |
-| `rebookingReminders` | **Job done** | "Time for your next visit?" `afterDays` later | Inngest |
-| `referralAsk` | **Job done** | A referral ask `afterDays` later | Inngest |
+| `rebookingReminders` | Job moved to **Done** | "Time for your next visit?" `afterDays` later | Inngest |
+| `referralAsk` | Job moved to **Done** | A referral ask `afterDays` later | Inngest |
 | `aiChat` | — | **Planned, not built yet.** The switch does nothing. | Claude API |
+
+The three "after the job" modules each wait their delay and then check the job is still **Done**
+before sending, so moving a card out of Done by mistake (before the wait is up) cancels them. A job
+only starts them once, even if it's dragged in and out of Done again.
 
 Always on (not modules): the business gets an email for every new lead, form visitors get a
 confirmation email, and every text sent to the business number is forwarded to the business's inbox.

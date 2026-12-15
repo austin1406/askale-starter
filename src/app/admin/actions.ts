@@ -7,7 +7,7 @@ import { z } from "zod";
 
 import { sendEvent } from "@/inngest/client";
 import { requireStaff } from "@/lib/admin-auth";
-import { LEAD_STAGES } from "@/lib/leads";
+import { LEAD_STAGES, type LeadStage } from "@/lib/leads";
 import { checkLoginRateLimit } from "@/lib/rate-limit";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { site } from "@/site.config";
@@ -56,25 +56,41 @@ export async function signOut() {
 
 const stageSchema = z.object({ id: z.string().uuid(), stage: z.enum(LEAD_STAGES) });
 
-export async function updateLeadStage(formData: FormData) {
+export type MoveResult = { ok: true } | { ok: false; error: string };
+
+/**
+ * Moves a lead (a job) to another pipeline stage. Used by the drag-and-drop board and the
+ * "Move to" menus. Moving into Done starts the review request, rebooking reminder and referral
+ * ask (whichever are switched on); each waits its delay and checks the job is still Done
+ * before sending, so moving it back out in time cancels them.
+ */
+export async function moveLead(id: string, stage: LeadStage): Promise<MoveResult> {
   const { supabase } = await requireStaff();
-  const parsed = stageSchema.safeParse({ id: formData.get("id"), stage: formData.get("stage") });
-  if (!parsed.success) return;
-  const { id, stage } = parsed.data;
+  const parsed = stageSchema.safeParse({ id, stage });
+  if (!parsed.success) return { ok: false, error: "That move isn't allowed." };
+  const done = parsed.data.stage === "completed";
 
   // Runs as the signed-in user, so the "Staff can update leads" RLS policy applies.
-  const { data: before } = await supabase.from("leads").select("stage").eq("id", id).maybeSingle();
-  const { error } = await supabase
+  // Moving into Done only matches a job that isn't Done yet, so the follow-ups start once.
+  let update = supabase
     .from("leads")
-    .update({ stage, completed_at: stage === "completed" ? new Date().toISOString() : null })
-    .eq("id", id);
+    .update({ stage: parsed.data.stage, completed_at: done ? new Date().toISOString() : null })
+    .eq("id", parsed.data.id);
+  if (done) update = update.neq("stage", "completed");
+  const { data, error } = await update.select("id");
   if (error) {
     console.error("[admin] stage update failed", error.message);
-    return;
+    return { ok: false, error: "Couldn't move that job. Try again." };
   }
-  // Marking "Job done" starts review requests, rebooking reminders and referral asks.
-  if (stage === "completed" && before?.stage !== "completed") {
-    await sendEvent({ name: "job/completed", data: { leadId: id } });
+
+  revalidatePath("/admin", "layout");
+  if (done && data.length > 0) {
+    try {
+      await sendEvent({ name: "job/completed", data: { leadId: parsed.data.id } });
+    } catch (e) {
+      console.error("[admin] job/completed event failed", e);
+      return { ok: false, error: "Moved to Done, but the follow-up texts couldn't be started." };
+    }
   }
-  revalidatePath("/admin");
+  return { ok: true };
 }

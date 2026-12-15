@@ -82,7 +82,7 @@ export const bookingReminder = inngest.createFunction(
   },
 );
 
-// ── 3. Review requests, 4. rebooking reminders, 5. referral ask (all after "Job done") ──
+// ── 3. Review requests, 4. rebooking reminders, 5. referral ask (all after a job moves to Done) ──
 function afterJob(id: string, kind: string, mod: { enabled: boolean; sms: string }, delay: string, link: () => string, subject: string) {
   return inngest.createFunction(
     { id, triggers: [{ event: "job/completed" }], onFailure: reportFailure(id) },
