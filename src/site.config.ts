@@ -153,8 +153,17 @@ export const site = {
       sms: "Hi {first}, glad we could help! If you know anyone who needs {business}, send them our way: {link}",
     },
     aiChat: {
-      // Planned: not built yet. Turning this on does nothing for now.
+      // Chat bubble on every public page. Answers only from this file (services, hours, area,
+      // FAQs, contact details) and points visitors to the contact form or booking when it can't.
+      // Needs ANTHROPIC_API_KEY (and Upstash for the limits). See docs/automations.md.
       enabled: false,
+      greeting: "Hi! Ask me anything about {business}: services, hours, areas we cover.",
+      /** Claude model. Opus is the most capable; swap to a cheaper one here if usage grows. */
+      model: "claude-opus-5-6",
+      /** Visitor messages per month across the whole site. After this the chat asks people to call or use the form until the 1st. */
+      monthlyMessageCap: 1000,
+      /** Extra facts the bot may use (prices, brands, policies). Plain sentences, keep it short. */
+      extraFacts: [] as readonly string[],
     },
   },
   /** Texts per month across all modules (plan cap). Sending stops for the month after this. */
