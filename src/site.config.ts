@@ -181,8 +181,8 @@ export const site = {
     taskDigest: { enabled: true, hour: 7 },
     /**
      * Results email to the business (CONTACT_TO_EMAIL) on the 1st of each month at this hour:
-     * last month's leads, jobs done, bookings, review requests, missed calls caught, texts used.
-     * Included in the automation plans.
+     * last month's leads, jobs done and, for modules that are on, bookings, review requests,
+     * missed calls caught and texts used. Included in every plan.
      */
     monthlyReport: { enabled: true, hour: 8 },
     inbox: { enabled: true },

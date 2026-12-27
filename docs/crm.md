@@ -12,13 +12,14 @@ extras are either part of the automation plans or paid upgrades quoted per job.
 | Job value, **lifetime value**, **last visit** | customer page and list | Every plan | always on |
 | **Tasks** and reminders, daily to-do list on the dashboard | `/admin`, customer page | Every plan | always on |
 | Daily to-do email (7 AM, to `CONTACT_TO_EMAIL`) | email | Every plan | `crm.taskDigest` |
-| **Monthly results email** (1st of the month, 8 AM): leads, jobs done, bookings, review requests, missed calls caught, texts used, chat messages | email to `CONTACT_TO_EMAIL` | Automation plans ($100 and $75/mo) | `crm.monthlyReport` |
+| **Monthly results email** (1st of the month, 8 AM): leads, jobs done, plus bookings, review requests, missed calls caught, texts used and chat messages for the modules that are on | email to `CONTACT_TO_EMAIL` | Every plan | `crm.monthlyReport` |
 | **Inbox**: text or email a customer from their page; list of conversations | `/admin/inbox`, customer page | Automation plans ($100 and $75/mo) | `crm.inbox` |
 | **Quotes → Stripe invoices**, paid/unpaid on the customer | customer page | Paid upgrade | `crm.quotes` |
 | **Reports**: leads by source, win rate, revenue, reply speed | `/admin/reports` | Paid upgrade | `crm.reports` |
 | **CSV import** of an old customer list | `/admin/contacts/import` | Paid upgrade | `crm.import` |
 
-Website-only clients: set `crm.inbox.enabled` and `crm.monthlyReport.enabled` to `false`. Leave the paid upgrades `false` unless the
+Website-only clients: set `crm.inbox.enabled` to `false`. Keep `crm.monthlyReport` on: it leaves
+out the automation lines by itself when those modules are off. Leave the paid upgrades `false` unless the
 client pays for them.
 
 ## How it works

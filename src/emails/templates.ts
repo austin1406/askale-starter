@@ -118,11 +118,11 @@ type ReportLike = {
   leadsBySource: { label: string; count: number }[];
   jobsDone: number;
   revenueCents: number | null;
-  bookings: number;
-  reviewRequests: number;
-  missedCallsCaught: number;
-  autoReplies: number;
-  textsSent: number;
+  bookings: number | null;
+  reviewRequests: number | null;
+  missedCallsCaught: number | null;
+  autoReplies: number | null;
+  textsSent: number | null;
   chatMessages: number | null;
 };
 
@@ -136,11 +136,12 @@ export function monthlyReportEmail(r: ReportLike, smsCap: number, adminUrl: stri
   const cells = [
     stat(n(r.leads), "new leads", trend),
     stat(n(r.jobsDone), "jobs done", r.revenueCents != null ? `${money(r.revenueCents)} recorded` : ""),
-    stat(n(r.bookings), "online bookings"),
-    stat(n(r.reviewRequests), "review requests sent"),
-    stat(n(r.missedCallsCaught), "missed calls texted back"),
-    stat(n(r.autoReplies), "instant replies and follow-ups"),
-    stat(`${n(r.textsSent)} / ${n(smsCap)}`, "texts used"),
+    // Lines for modules that are off come through as null and are left out.
+    ...(r.bookings != null ? [stat(n(r.bookings), "online bookings")] : []),
+    ...(r.reviewRequests != null ? [stat(n(r.reviewRequests), "review requests sent")] : []),
+    ...(r.missedCallsCaught != null ? [stat(n(r.missedCallsCaught), "missed calls texted back")] : []),
+    ...(r.autoReplies != null ? [stat(n(r.autoReplies), "instant replies and follow-ups")] : []),
+    ...(r.textsSent != null ? [stat(`${n(r.textsSent)} / ${n(smsCap)}`, "texts used")] : []),
     ...(r.chatMessages != null ? [stat(n(r.chatMessages), "website chat messages answered")] : []),
   ];
   const rows = [];
@@ -151,7 +152,7 @@ export function monthlyReportEmail(r: ReportLike, smsCap: number, adminUrl: stri
   return {
     subject: `Your ${r.label} report: ${r.leads} new ${r.leads === 1 ? "lead" : "leads"}`,
     html: shell(`<h1 style="font-size:22px;margin:0 0 8px">${esc(r.label)} at a glance</h1>
-<p style="font-size:15px;line-height:1.6;margin:0 0 16px">Hi ${esc(site.owner)}, here's what came in last month and what your website and automations did for you.</p>
+<p style="font-size:15px;line-height:1.6;margin:0 0 16px">Hi ${esc(site.owner)}, here's what came in last month and what your website did for you.</p>
 <table style="border-collapse:collapse;width:100%;font-size:14px">${rows.join("")}</table>
 ${sources}
 <p style="font-size:14px"><a href="${esc(adminUrl)}" style="color:${b.accent}">Open your dashboard</a> for every lead and customer.</p>`),
