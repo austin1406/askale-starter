@@ -158,8 +158,8 @@ export const site = {
       // Needs ANTHROPIC_API_KEY (and Upstash for the limits). See docs/automations.md.
       enabled: false,
       greeting: "Hi! Ask me anything about {business}: services, hours, areas we cover.",
-      /** Claude model. Opus is the most capable; swap to a cheaper one here if usage grows. */
-      model: "claude-opus-5-6",
+      /** Claude model. Haiku keeps chat at well under $1 a month per client at the cap below. */
+      model: "claude-haiku-5-5",
       /** Visitor messages per month across the whole site. After this the chat asks people to call or use the form until the 1st. */
       monthlyMessageCap: 1000,
       /** Extra facts the bot may use (prices, brands, policies). Plain sentences, keep it short. */

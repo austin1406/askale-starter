@@ -97,8 +97,9 @@ Setup:
 Limits that keep the bill bounded: 20 messages per visitor per 10 minutes, and
 `monthlyMessageCap` (default 1,000) messages per month for the whole site, after which the bubble
 says to call or use the form until the 1st. Both need Upstash, so in production the bubble stays
-hidden without it. `model` defaults to Claude Opus; swap it in the config if a client's chat gets
-busy and cost matters more. Opus 5.6 requires the Claude account's default 30-day data retention.
+hidden without it. `model` defaults to Claude Haiku 5.5 ($0.10 / $0.50 per million tokens): a
+typical message costs well under a tenth of a cent, so even a full month at the cap stays under $1.
+A stronger model (Sonnet or Opus) can be set per client, at 20-40x the cost.
 
 ## Testing a module
 

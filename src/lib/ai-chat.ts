@@ -98,12 +98,16 @@ let client: Anthropic | null = null;
  */
 export async function chatReply(history: ChatTurn[]): Promise<string> {
   client ??= new Anthropic({ timeout: 25_000, maxRetries: 1 });
+  // Server-side refusal fallback exists for Opus and Sonnet, not Haiku; a refusal on Haiku
+  // gets the polite fallback reply below instead.
+  const fallback = cfg.model.startsWith("claude-haiku")
+    ? {}
+    : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const };
   const response = await client.beta.messages.create({
     model: cfg.model,
     max_tokens: 2000,
     output_config: { effort: "low" },
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
+    ...fallback,
     cache_control: { type: "ephemeral" },
     system: SYSTEM_PROMPT,
     messages: history,
