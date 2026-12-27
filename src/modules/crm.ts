@@ -1,12 +1,13 @@
 import { NonRetriableError } from "inngest";
 
-import { personalEmail, quoteEmail, taskDigestEmail } from "@/emails/templates";
+import { monthlyReportEmail, personalEmail, quoteEmail, taskDigestEmail } from "@/emails/templates";
 import { inngest } from "@/inngest/client";
 import type { Quote } from "@/lib/crm";
 import { canTextContact, latestLeadId } from "@/lib/crm-server";
 import { formatWhen } from "@/lib/hours";
 import { sendEmail } from "@/lib/messaging/email";
 import { sendSms } from "@/lib/messaging/sms";
+import { buildMonthlyReport, previousMonth } from "@/lib/monthly-report";
 import { hasStripe, stripe } from "@/lib/stripe";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { site } from "@/site.config";
@@ -215,4 +216,20 @@ export const taskDigest = inngest.createFunction(
   },
 );
 
-export const crmFunctions = [sendInboxMessage, sendQuote, invoiceQuote, voidQuoteInvoice, taskDigest];
+// ── Monthly results email: the 1st of each month ─────────────────────────────
+export const monthlyReport = inngest.createFunction(
+  {
+    id: "crm-monthly-report",
+    triggers: [{ cron: `TZ=${site.timeZone} 0 ${site.crm.monthlyReport.hour} 1 * *` }],
+    onFailure: reportFailure("crm-monthly-report"),
+  },
+  async ({ step }) => {
+    const to = process.env.CONTACT_TO_EMAIL;
+    if (!site.crm.monthlyReport.enabled || !to) return { skipped: "report off" };
+    const report = await step.run("build-report", () => buildMonthlyReport(db(), previousMonth()));
+    const email = monthlyReportEmail(report, site.smsMonthlyCap, `${site.url}/admin`);
+    return step.run("send", () => sendEmail({ to, ...email, kind: "monthly_report" }));
+  },
+);
+
+export const crmFunctions = [sendInboxMessage, sendQuote, invoiceQuote, voidQuoteInvoice, taskDigest, monthlyReport];

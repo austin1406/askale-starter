@@ -110,3 +110,50 @@ export function taskDigestEmail(tasks: { title: string; due: string; who: string
 <p><a href="${esc(adminUrl)}" style="color:${b.accent}">Open your dashboard</a></p>`),
   };
 }
+
+type ReportLike = {
+  label: string;
+  leads: number;
+  leadsPrevMonth: number;
+  leadsBySource: { label: string; count: number }[];
+  jobsDone: number;
+  revenueCents: number | null;
+  bookings: number;
+  reviewRequests: number;
+  missedCallsCaught: number;
+  autoReplies: number;
+  textsSent: number;
+  chatMessages: number | null;
+};
+
+/** Monthly results email to the business: what came in and what ran for them last month. */
+export function monthlyReportEmail(r: ReportLike, smsCap: number, adminUrl: string) {
+  const diff = r.leads - r.leadsPrevMonth;
+  const trend = r.leadsPrevMonth === 0 ? "" : diff === 0 ? "same as the month before" : `${diff > 0 ? "up" : "down"} ${Math.abs(diff)} from the month before`;
+  const stat = (value: string, name: string, note = "") =>
+    `<td style="width:50%;padding:12px;border:1px solid ${b.border};background:#fff;vertical-align:top"><div style="font-size:26px;font-weight:700">${esc(value)}</div><div style="font-size:13px;color:${b.muted}">${esc(name)}${note ? `<br>${esc(note)}` : ""}</div></td>`;
+  const n = (x: number) => x.toLocaleString("en-US");
+  const cells = [
+    stat(n(r.leads), "new leads", trend),
+    stat(n(r.jobsDone), "jobs done", r.revenueCents != null ? `${money(r.revenueCents)} recorded` : ""),
+    stat(n(r.bookings), "online bookings"),
+    stat(n(r.reviewRequests), "review requests sent"),
+    stat(n(r.missedCallsCaught), "missed calls texted back"),
+    stat(n(r.autoReplies), "instant replies and follow-ups"),
+    stat(`${n(r.textsSent)} / ${n(smsCap)}`, "texts used"),
+    ...(r.chatMessages != null ? [stat(n(r.chatMessages), "website chat messages answered")] : []),
+  ];
+  const rows = [];
+  for (let i = 0; i < cells.length; i += 2) rows.push(`<tr>${cells[i]}${cells[i + 1] ?? `<td style="width:50%"></td>`}</tr>`);
+  const sources = r.leadsBySource.length
+    ? `<p style="font-size:14px;line-height:1.6"><strong>Where leads came from:</strong> ${r.leadsBySource.map((s) => `${esc(s.label)} ${s.count}`).join(" · ")}</p>`
+    : "";
+  return {
+    subject: `Your ${r.label} report: ${r.leads} new ${r.leads === 1 ? "lead" : "leads"}`,
+    html: shell(`<h1 style="font-size:22px;margin:0 0 8px">${esc(r.label)} at a glance</h1>
+<p style="font-size:15px;line-height:1.6;margin:0 0 16px">Hi ${esc(site.owner)}, here's what came in last month and what your website and automations did for you.</p>
+<table style="border-collapse:collapse;width:100%;font-size:14px">${rows.join("")}</table>
+${sources}
+<p style="font-size:14px"><a href="${esc(adminUrl)}" style="color:${b.accent}">Open your dashboard</a> for every lead and customer.</p>`),
+  };
+}

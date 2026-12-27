@@ -179,6 +179,12 @@ export const site = {
   crm: {
     /** Daily email to the business (CONTACT_TO_EMAIL) with today's and overdue tasks. Hour is 0-23 in timeZone. */
     taskDigest: { enabled: true, hour: 7 },
+    /**
+     * Results email to the business (CONTACT_TO_EMAIL) on the 1st of each month at this hour:
+     * last month's leads, jobs done, bookings, review requests, missed calls caught, texts used.
+     * Included in the automation plans.
+     */
+    monthlyReport: { enabled: true, hour: 8 },
     inbox: { enabled: true },
     quotes: {
       enabled: false,

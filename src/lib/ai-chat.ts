@@ -10,6 +10,10 @@ import { fill } from "@/lib/template";
 import { site } from "@/site.config";
 
 const cfg = site.modules.aiChat;
+/** "YYYY-MM" in the business's time zone. */
+export const localMonth = (d: Date) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: site.timeZone, year: "numeric", month: "2-digit" }).format(d);
+
 const hasRedis = () => hasEnv("UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN");
 
 /**
@@ -42,11 +46,17 @@ export async function checkChatRateLimit(ip: string) {
 export async function takeMonthlyChatSlot() {
   if (!hasRedis()) return true;
   const redis = Redis.fromEnv();
-  const month = new Date().toISOString().slice(0, 7);
+  const month = localMonth(new Date());
   const key = `${site.slug}:aichat:${month}`;
   const used = await redis.incr(key);
   if (used === 1) await redis.expire(key, 60 * 60 * 24 * 40);
   return used <= cfg.monthlyMessageCap;
+}
+
+/** Visitor chat messages counted for a month ("YYYY-MM"), for the monthly report. */
+export async function chatMessagesInMonth(month: string) {
+  if (!cfg.enabled || !hasRedis()) return null;
+  return Number((await Redis.fromEnv().get(`${site.slug}:aichat:${month}`)) ?? 0);
 }
 
 // ── Prompt ────────────────────────────────────────────────────────────────────
