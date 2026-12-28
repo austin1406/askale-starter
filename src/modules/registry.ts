@@ -12,5 +12,5 @@ export const MODULES: { id: ModuleId; name: string; what: string; needs: string[
   { id: "afterHoursReply", name: "After-hours reply", what: "Replies to texts that arrive outside business hours (fixed text; AI reply planned).", needs: ["TWILIO_ACCOUNT_SID", "INNGEST_EVENT_KEY"] },
   { id: "rebookingReminders", name: "Rebooking reminders", what: `Invites customers back ${site.modules.rebookingReminders.afterDays} days after a job.`, needs: ["INNGEST_EVENT_KEY"] },
   { id: "referralAsk", name: "Referral ask", what: `Asks happy customers for referrals ${site.modules.referralAsk.afterDays} days after a job.`, needs: ["INNGEST_EVENT_KEY"] },
-  { id: "aiChat", name: "AI chat", what: "Answers common questions on the website. Not built yet.", needs: ["ANTHROPIC_API_KEY"], planned: true },
+  { id: "aiChat", name: "AI chat", what: `Chat bubble that answers questions from this site's details and points visitors to the contact form or booking. Up to ${site.modules.aiChat.monthlyMessageCap} messages a month.`, needs: ["ANTHROPIC_API_KEY", "UPSTASH_REDIS_REST_URL"] },
 ];

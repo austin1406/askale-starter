@@ -10,6 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@radix-ui/react-label": "^2.1.21",
     "@radix-ui/react-slot": "^1.5.0",
     "@sentry/nextjs": "^11.29.0",

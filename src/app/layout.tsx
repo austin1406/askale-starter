@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 
+import { AiChat } from "@/components/ai-chat";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { aiChatAvailable, aiChatGreeting } from "@/lib/ai-chat";
 import { openingHoursSchema } from "@/lib/hours";
 import { site } from "@/site.config";
 import "./globals.css";
@@ -50,6 +52,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SiteHeader />
         <main className="flex-1">{children}</main>
         <SiteFooter />
+        {aiChatAvailable() && <AiChat greeting={aiChatGreeting()} businessName={site.shortName} />}
       </body>
     </html>
   );

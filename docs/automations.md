@@ -18,7 +18,7 @@ table and shown on `/admin`.
 | `afterHoursReply` | Someone texts the Twilio number outside `hours` | A fixed "we're closed, we'll reply when we open" text (once per 12 h) | Twilio, Inngest |
 | `rebookingReminders` | Job moved to **Done** | "Time for your next visit?" `afterDays` later | Inngest |
 | `referralAsk` | Job moved to **Done** | A referral ask `afterDays` later | Inngest |
-| `aiChat` | — | **Planned, not built yet.** The switch does nothing. | Claude API |
+| `aiChat` | A visitor types in the "Ask us" bubble on any public page | A short answer from the site's own details, or a pointer to the phone, contact form or booking | Claude API key, Upstash |
 
 The three "after the job" modules each wait their delay and then check the job is still **Done**
 before sending, so moving a card out of Done by mistake (before the wait is up) cancels them. A job
@@ -74,6 +74,32 @@ Twilio signs every webhook; the site rejects anything without a valid signature
    - Secret: make a long random string, put the same value in `CAL_WEBHOOK_SECRET` on Vercel
    - Event triggers: **Booking Created**, **Booking Rescheduled**, **Booking Cancelled**
    - **Create Webhook**, then **Ping test** (should answer 200 or "ignored").
+
+## AI chat
+
+The `aiChat` module puts an "Ask us" bubble in the corner of every public page (not `/admin`).
+It answers from `site.config.ts` only: description, services, areas, phone, email, hours, FAQs and
+anything you add to `modules.aiChat.extraFacts` (prices, brands, policies). When it doesn't know,
+it sends people to the phone number, the contact form or booking, so leads still arrive through the
+form with Turnstile and the normal lead-reply texts. Nothing typed in the chat is stored.
+
+Unlike the other modules it doesn't run on Inngest: the visitor is waiting, so `/api/chat` asks
+Claude directly with a small reply budget and a 25-second timeout.
+
+Setup:
+
+1. Create a Claude API key at platform.claude.com (Askale's account; one key per client lets you
+   see each client's spend) and add it to Vercel as `ANTHROPIC_API_KEY` (Production).
+2. Fill in `faqs` and, if useful, `modules.aiChat.extraFacts`. The better these are, the better it answers.
+3. Set `modules.aiChat.enabled: true`, adjust `greeting`, and deploy.
+4. Ask it 5-10 real questions (including one it can't answer and one off-topic) before launch.
+
+Limits that keep the bill bounded: 20 messages per visitor per 10 minutes, and
+`monthlyMessageCap` (default 1,000) messages per month for the whole site, after which the bubble
+says to call or use the form until the 1st. Both need Upstash, so in production the bubble stays
+hidden without it. `model` defaults to Claude Haiku 5.5 ($0.10 / $0.50 per million tokens): a
+typical message costs well under a tenth of a cent, so even a full month at the cap stays under $1.
+A stronger model (Sonnet or Opus) can be set per client, at 20-40x the cost.
 
 ## Testing a module
 

@@ -171,7 +171,7 @@ export const afterHoursReply = inngest.createFunction(
   },
 );
 
-// ── 8. AI chat: planned, not built yet (site.modules.aiChat does nothing for now). ──
+// ── 8. AI chat: not a background job. It answers in the request (src/app/api/chat, src/lib/ai-chat.ts). ──
 
 export const automationFunctions = [
   leadReply,
