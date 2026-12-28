@@ -15,7 +15,7 @@ table and shown on `/admin`.
 | `bookingReminders` | A Cal.com booking is made or moved | A text (or email) `hoursBefore` the appointment; skipped if it was cancelled or moved | Cal.com webhook, Twilio, Inngest |
 | `reviewRequests` | Staff move a job to **Done** on the `/admin` pipeline | The Google review link, `delayHours` later | Inngest (+ Twilio to text) |
 | `missedCallTextBack` | A call to the Twilio number isn't answered | A text to the caller (once per 12 h per number); the caller becomes a lead | Twilio, Inngest |
-| `afterHoursReply` | Someone texts the Twilio number outside `hours` | A fixed "we're closed, we'll reply when we open" text (once per 12 h) | Twilio, Inngest |
+| `afterHoursReply` | Someone texts the Twilio number outside `hours` | With `ai: true` and `ANTHROPIC_API_KEY`: a short AI answer from the site's facts that says when you open; otherwise the fixed "we're closed" text (once per 12 h per number either way) | Twilio, Inngest (+ Claude key for AI) |
 | `rebookingReminders` | Job moved to **Done** | "Time for your next visit?" `afterDays` later | Inngest |
 | `referralAsk` | Job moved to **Done** | A referral ask `afterDays` later | Inngest |
 | `aiChat` | A visitor types in the "Ask us" bubble on any public page | A short answer from the site's own details, or a pointer to the phone, contact form or booking | Claude API key, Upstash |
@@ -26,6 +26,21 @@ only starts them once, even if it's dragged in and out of Done again.
 
 Always on (not modules): the business gets an email for every new lead, form visitors get a
 confirmation email, and every text sent to the business number is forwarded to the business's inbox.
+
+Owner alerts (`site.ownerAlerts`):
+
+- **New-lead text** (`newLeadText`): the owner's phone gets a text for every new lead (name, phone,
+  where from, the first words, a link to the customer page). Goes to `OWNER_ALERT_PHONE`, or
+  `TWILIO_FORWARD_TO` if that's empty. Needs Twilio, so in practice it's for automation clients.
+  Counts toward `smsMonthlyCap` (usually 2 segments, about 2 cents).
+- **Waiting-lead nudge** (`staleLeadHours`, default 2): if a lead is still **New** on the pipeline
+  that many hours after it came in, the business gets one email reminder. Hours start when the
+  business opens, so a 10 PM lead nudges the next morning. Moving the card to Contacted stops it.
+  Email only, so it works on every plan. 0 turns it off.
+
+The AI after-hours reply uses the same facts and model as the AI chat (`modules.aiChat.model`, Haiku
+by default) but runs in the background, not in a request. If the AI call fails or declines, the
+fixed text goes instead, so nobody is left without a reply.
 
 ## Rules built in
 

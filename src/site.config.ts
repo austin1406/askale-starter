@@ -138,8 +138,12 @@ export const site = {
       sms: "Sorry we missed your call! This is {business}. How can we help? Reply here and we'll get right back to you.",
     },
     afterHoursReply: {
-      // First pass: a fixed after-hours reply. The AI version is planned (see docs/automations.md).
       enabled: false,
+      /**
+       * With ANTHROPIC_API_KEY set, answer the text itself from this file's facts (like the chat)
+       * and say when you open. Without the key, or if the AI call fails, the fixed text below goes.
+       */
+      ai: true,
       sms: "Thanks for your text! {business} is closed right now. We'll reply first thing when we open.",
     },
     rebookingReminders: {
@@ -168,6 +172,21 @@ export const site = {
   },
   /** Texts per month across all modules (plan cap). Sending stops for the month after this. */
   smsMonthlyCap: 500,
+
+  // ── Alerts to the owner ─────────────────────────────────────────────────────
+  ownerAlerts: {
+    /**
+     * Text the owner the moment a new lead comes in (name, phone, where from, first words).
+     * Goes to OWNER_ALERT_PHONE, or TWILIO_FORWARD_TO if that's not set. Needs Twilio, so it's
+     * for the automation plans; counts toward smsMonthlyCap. The lead email still goes too.
+     */
+    newLeadText: true,
+    /**
+     * Email the owner when a lead is still "New" on the pipeline this many hours after it came
+     * in (counted from when the business is open, so nobody gets a 2 AM nudge). 0 = off.
+     */
+    staleLeadHours: 2,
+  },
 
   // ── CRM in /admin ───────────────────────────────────────────────────────────
   /**

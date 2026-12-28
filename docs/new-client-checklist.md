@@ -108,6 +108,9 @@ Create each service's piece, then add all keys to Vercel in one go.
       `https://client-slug.vercel.app` opens without a Vercel login. Send the client that link.
 - [ ] Test on `client-slug.vercel.app`: submit the form → lead appears in `/admin`, you get the
       lead email. Sign in to `/admin` with your magic link.
+- [ ] At handover, show the owner how to put the dashboard on their phone: open `/admin` in Safari
+      → Share → **Add to Home Screen** (Android Chrome: menu → **Install app**). It opens full screen
+      with their initial as the icon.
 - [ ] Repo protection: GitHub repo → **Settings → Branches → Add branch ruleset** for `main` →
       require the **Lint, type check, build** and **Secret scan (gitleaks)** checks.
 
@@ -146,7 +149,8 @@ Create each service's piece, then add all keys to Vercel in one go.
 
 **Automations plan only** (`docs/automations.md` has the details)
 - [ ] Twilio: buy the number, set the Voice and Messaging webhooks, add `TWILIO_ACCOUNT_SID`,
-      `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER`, `TWILIO_FORWARD_TO` in Vercel.
+      `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER`, `TWILIO_FORWARD_TO` in Vercel, plus
+      `OWNER_ALERT_PHONE` if new-lead texts should go to a different phone.
 - [ ] A2P 10DLC campaign **approved** and the number attached to it.
 - [ ] Cal.com webhook + `CAL_WEBHOOK_SECRET` (booking reminders).
 - [ ] Redeploy. `/admin` → **Automations** shows every module you switched on as **On**

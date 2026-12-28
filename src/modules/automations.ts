@@ -1,5 +1,6 @@
 import { inngest } from "@/inngest/client";
-import { formatWhen, isOpenAt } from "@/lib/hours";
+import { afterHoursTextReply, aiTextReplyAvailable } from "@/lib/ai-chat";
+import { formatWhen, isOpenAt, nextOpeningLabel } from "@/lib/hours";
 import type { Booking } from "@/lib/leads";
 import { sendEmail } from "@/lib/messaging/email";
 import { sendSms, sentRecently } from "@/lib/messaging/sms";
@@ -159,15 +160,26 @@ export const missedCallTextBack = inngest.createFunction(
   },
 );
 
-// ── 7. After-hours reply (fixed text for now; AI reply planned) ───────────────
+// ── 7. After-hours reply: AI answer when the Claude key is set, else the fixed text ──
 export const afterHoursReply = inngest.createFunction(
   { id: "module-after-hours-reply", triggers: [{ event: "sms/received" }], onFailure: reportFailure("module-after-hours-reply") },
   async ({ event, step }) => {
     if (!m.afterHoursReply.enabled) return { skipped: "module off" };
-    const { from, leadId } = event.data as { from: string; leadId: string | null };
-    if (isOpenAt(new Date(event.ts ?? Date.now()))) return { skipped: "open now" };
+    const { from, body, leadId } = event.data as { from: string; body: string; leadId: string | null };
+    const at = new Date(event.ts ?? Date.now());
+    if (isOpenAt(at)) return { skipped: "open now" };
     if (await step.run("check-recent", () => sentRecently(from, "after_hours", 12))) return { skipped: "replied recently" };
-    return step.run("reply", () => sendSms({ to: from, body: fill(m.afterHoursReply.sms), kind: "after_hours", leadId }));
+    // A failed or refused AI call falls back to the fixed text, so the customer always hears back.
+    const text = await step.run("write-reply", async () => {
+      if (!aiTextReplyAvailable()) return fill(m.afterHoursReply.sms);
+      try {
+        return (await afterHoursTextReply(body, nextOpeningLabel(at))) ?? fill(m.afterHoursReply.sms);
+      } catch (error) {
+        console.warn("[after-hours] AI reply failed; sending the fixed text.", error);
+        return fill(m.afterHoursReply.sms);
+      }
+    });
+    return step.run("reply", () => sendSms({ to: from, body: text, kind: "after_hours", leadId }));
   },
 );
 
