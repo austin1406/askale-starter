@@ -14,6 +14,7 @@ extras are either part of the automation plans or paid upgrades quoted per job.
 | Daily to-do email (7 AM, to `CONTACT_TO_EMAIL`) | email | Every plan | `crm.taskDigest` |
 | **Monthly results email** (1st of the month, 8 AM): leads, jobs done, plus bookings, review requests, missed calls caught, texts used and chat messages for the modules that are on | email to `CONTACT_TO_EMAIL` | Every plan | `crm.monthlyReport` |
 | **Inbox**: text or email a customer from their page; list of conversations | `/admin/inbox`, customer page | Automation plans ($100 and $75/mo) | `crm.inbox` |
+| **Saved replies**: one-tap starters above the message box (Got it, Book a time, On my way, Running late, Ask for a review), editable before sending | customer page | With the inbox | `crm.savedReplies` |
 | **Quotes → Stripe invoices**, paid/unpaid on the customer | customer page | Paid upgrade | `crm.quotes` |
 | **Reports**: leads by source, win rate, revenue, reply speed | `/admin/reports` | Paid upgrade | `crm.reports` |
 | **CSV import** of an old customer list | `/admin/contacts/import` | Paid upgrade | `crm.import` |

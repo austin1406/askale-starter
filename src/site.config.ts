@@ -29,6 +29,8 @@ export const site = {
    * which forwards to the real phone (TWILIO_FORWARD_TO). Use E.164: +1 then 10 digits.
    */
   phone: "+12145550123", // EXAMPLE
+  /** True when `phone` can receive texts (the Twilio number, automation plans): /contact shows a "Text us" link. */
+  phoneTakesTexts: false,
   email: "hello@example.com", // EXAMPLE, public contact email
   address: {
     // Leave street empty for service-area businesses that don't want a public address.
@@ -131,15 +133,22 @@ export const site = {
     reviewRequests: {
       enabled: true,
       delayHours: 2,
-      sms: "Thanks for choosing {business}, {first}! Would you leave us a quick review? It really helps: {link}",
+      // Everyone gets the same Google link. Never send only happy customers to Google: Google's review
+      // policy bans "selectively soliciting positive reviews" and the FTC bans suppressing bad ones.
+      // Replies to this text reach the owner (forwarded email + inbox), so "how did we do?" still works.
+      sms: "Thanks, {first}! How did {business} do? A quick review helps a lot: {link} Or reply here if we could do better.",
     },
     missedCallTextBack: {
       enabled: true,
       sms: "Sorry we missed your call! This is {business}. How can we help? Reply here and we'll get right back to you.",
     },
     afterHoursReply: {
-      // First pass: a fixed after-hours reply. The AI version is planned (see docs/automations.md).
       enabled: false,
+      /**
+       * With ANTHROPIC_API_KEY set, answer the text itself from this file's facts (like the chat)
+       * and say when you open. Without the key, or if the AI call fails, the fixed text below goes.
+       */
+      ai: true,
       sms: "Thanks for your text! {business} is closed right now. We'll reply first thing when we open.",
     },
     rebookingReminders: {
@@ -169,6 +178,21 @@ export const site = {
   /** Texts per month across all modules (plan cap). Sending stops for the month after this. */
   smsMonthlyCap: 500,
 
+  // ── Alerts to the owner ─────────────────────────────────────────────────────
+  ownerAlerts: {
+    /**
+     * Text the owner the moment a new lead comes in (name, phone, where from, first words).
+     * Goes to OWNER_ALERT_PHONE, or TWILIO_FORWARD_TO if that's not set. Needs Twilio, so it's
+     * for the automation plans; counts toward smsMonthlyCap. The lead email still goes too.
+     */
+    newLeadText: true,
+    /**
+     * Email the owner when a lead is still "New" on the pipeline this many hours after it came
+     * in (counted from when the business is open, so nobody gets a 2 AM nudge). 0 = off.
+     */
+    staleLeadHours: 2,
+  },
+
   // ── CRM in /admin ───────────────────────────────────────────────────────────
   /**
    * Customers, notes, the pipeline, tags, CSV export and tasks are in every plan and always on.
@@ -194,6 +218,18 @@ export const site = {
       daysUntilDue: 7,
     },
     reports: { enabled: false },
+    /**
+     * One-tap starters in the message box on a customer's page (every plan that has the inbox).
+     * {first} = customer's first name, {business}, {owner}, {link} = booking link, {review} = Google
+     * review link. The owner can edit the text before sending. Ask Askale to change this list.
+     */
+    savedReplies: [
+      { label: "Got it", text: "Hi {first}, this is {owner} from {business}. Got your message, I'll call you shortly." },
+      { label: "Book a time", text: "Hi {first}, you can pick a time that works for you here: {link}" },
+      { label: "On my way", text: "Hi {first}, {owner} from {business} here. I'm on my way and should be there in about 20 minutes." },
+      { label: "Running late", text: "Hi {first}, sorry, we're running about 15 minutes behind. Thanks for your patience!" },
+      { label: "Ask for a review", text: "Hi {first}, thanks again for choosing {business}! If you have a minute, a quick review really helps: {review}" },
+    ] as readonly { label: string; text: string }[],
     import: { enabled: false },
   },
 } as const;

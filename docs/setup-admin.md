@@ -7,6 +7,12 @@ one extra section, **System status**.
 
 Sign-in is by **magic link**: type your email, click the link in your inbox, you're in. No passwords.
 
+**On the phone:** `/admin` can be added to the home screen (iPhone: Safari → Share → Add to Home
+Screen; Android: Chrome menu → Install app) and opens full screen like an app. The manifest
+(`src/app/manifest.ts`) is scoped to `/admin`, so public visitors never see an install prompt. The icon
+is the business's first letter on its brand colour (`src/lib/app-icon.tsx`); swap in a real logo
+mark if the client has one.
+
 ## Roles
 
 | Role (`app_metadata.role`) | Who | Sees |

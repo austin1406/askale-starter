@@ -158,3 +158,35 @@ ${sources}
 <p style="font-size:14px"><a href="${esc(adminUrl)}" style="color:${b.accent}">Open your dashboard</a> for every lead and customer.</p>`),
   };
 }
+
+/** Text to the owner about a new lead. Kept short: one SMS segment when the message is brief. */
+export function newLeadOwnerText(lead: LeadLike & { id: string }, adminUrl: string) {
+  // Plain ASCII only: one emoji or curly quote switches the whole text to a costlier encoding
+  // (70 characters a segment instead of 160).
+  const ascii = (t: string) => t.normalize("NFKD").replace(/[^\x20-\x7E]/g, "").replace(/\s+/g, " ").trim();
+  const who = [lead.name && ascii(lead.name), lead.phone ? formatPhone(lead.phone) : lead.email].filter(Boolean).join(", ") || "someone";
+  const from = SOURCE_LABELS[lead.source] ?? lead.source;
+  const msg = lead.message ? ascii(lead.message) : "";
+  const said = msg ? ` "${msg.length > 60 ? `${msg.slice(0, 57)}...` : msg}"` : "";
+  return `New lead (${from}): ${who}.${said} ${adminUrl}`;
+}
+
+/** Nudge to the business: a lead has been waiting with no one marking it contacted. */
+export function staleLeadEmail(lead: LeadLike, waited: string, leadUrl: string) {
+  const who = lead.name || (lead.phone ? formatPhone(lead.phone) : lead.email) || "A new lead";
+  return {
+    subject: `${who} is still waiting for a reply`,
+    html: shell(`<h1 style="font-size:22px;margin:0 0 16px">${esc(who)} is still waiting</h1>
+<p style="font-size:15px;line-height:1.6">This lead came in ${esc(waited)} and is still marked <strong>New</strong>. The first business to reply usually wins the job.</p>
+<table style="border-collapse:collapse;font-size:14px">${[
+      ["Phone", lead.phone ? formatPhone(lead.phone) : null],
+      ["Email", lead.email],
+      ["From", SOURCE_LABELS[lead.source] ?? lead.source],
+    ]
+      .filter(([, v]) => v)
+      .map(([k, v]) => `<tr><td style="padding:4px 16px 4px 0;color:${b.muted}">${k}</td><td>${esc(v!)}</td></tr>`)
+      .join("")}</table>
+${lead.message ? `<p style="white-space:pre-wrap;background:#fff;border:1px solid ${b.border};border-radius:12px;padding:16px;font-size:14px">${esc(lead.message)}</p>` : ""}
+<p style="font-size:14px">${lead.phone ? `<a href="tel:${esc(lead.phone)}" style="color:${b.accent}">Call them now</a> · ` : ""}<a href="${esc(leadUrl)}" style="color:${b.accent}">Open the lead</a>, then move it to Contacted so this reminder stops.</p>`),
+  };
+}

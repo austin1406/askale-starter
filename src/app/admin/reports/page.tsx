@@ -17,7 +17,7 @@ export default function ReportsPage() {
 
 const MONTHS = 12;
 /** Sent to the business, or automatic receipts: not a reply to the customer. */
-const NOT_REPLIES = new Set(["new_lead_alert", "form_confirmation", "inbound_forward", "task_digest", "monthly_report"]);
+const NOT_REPLIES = new Set(["new_lead_alert", "form_confirmation", "inbound_forward", "task_digest", "monthly_report", "owner_alert", "stale_lead"]);
 
 const monthKey = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: site.timeZone, year: "numeric", month: "2-digit" }).format(new Date(iso));
 const monthLabel = (key: string) =>

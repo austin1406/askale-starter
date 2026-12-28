@@ -21,7 +21,7 @@ export async function getLead(id: string): Promise<Lead | null> {
   if (!db) return null;
   const { data } = await db
     .from("leads")
-    .select("id, created_at, name, email, phone, message, source, stage, sms_consent")
+    .select("id, created_at, name, email, phone, message, source, stage, sms_consent, contact_id")
     .eq("id", id)
     .maybeSingle();
   return (data as Lead | null) ?? null;
@@ -50,4 +50,9 @@ export async function reachLead(
     return sendEmail({ to: lead.email, subject, html: automationEmail(text), kind, leadId: lead.id });
   }
   return { sent: false, reason: "no_contact" };
+}
+
+/** Where a lead lives in /admin: its customer page when linked, otherwise the dashboard. */
+export function leadAdminUrl(lead: Pick<Lead, "contact_id">) {
+  return lead.contact_id ? `${site.url}/admin/contacts/${lead.contact_id}` : `${site.url}/admin`;
 }

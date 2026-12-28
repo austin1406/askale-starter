@@ -108,3 +108,33 @@ export function zonedTime(date: string, time: string, timeZone: string = site.ti
 export function localDate(addDays = 0, from = new Date()) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: site.timeZone }).format(new Date(from.getTime() + addDays * 86400_000));
 }
+
+/** The next moment the business opens after `from` (now, if it's open). Null if it never opens. */
+export function nextOpening(from = new Date()) {
+  if (isOpenAt(from)) return from;
+  // Step forward 15 minutes at a time for up to a week: simple and correct across DST changes.
+  const t = new Date(Math.ceil(from.getTime() / 900_000) * 900_000);
+  for (let i = 0; i < 7 * 24 * 4; i++, t.setTime(t.getTime() + 900_000)) {
+    if (isOpenAt(t)) return new Date(t);
+  }
+  return null;
+}
+
+/** "Monday at 8 AM" (or "today at 8 AM" / "tomorrow at 8 AM") for the next opening, for texts. */
+export function nextOpeningLabel(from = new Date()) {
+  const open = nextOpening(from);
+  if (!open) return null;
+  const day = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: site.timeZone }).format(d);
+  const time = new Intl.DateTimeFormat("en-US", { timeZone: site.timeZone, hour: "numeric", minute: "2-digit" })
+    .format(open)
+    .replace(":00", "");
+  const today = day(from);
+  const tomorrow = day(new Date(from.getTime() + 24 * 3600_000));
+  const which =
+    day(open) === today
+      ? "today"
+      : day(open) === tomorrow
+        ? "tomorrow"
+        : new Intl.DateTimeFormat("en-US", { timeZone: site.timeZone, weekday: "long" }).format(open);
+  return `${which} at ${time}`;
+}

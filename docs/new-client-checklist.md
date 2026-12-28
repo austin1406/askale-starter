@@ -41,7 +41,11 @@ booking yourself). Every key goes in Vercel's Environment Variables, never in th
       address, hours, services, reviews, about, FAQs, `schemaType`, `googleReviewUrl`). Set `url` to
       `https://client-slug.vercel.app` for now.
 - [ ] **Modules**: website-only plan → set every `enabled` to `false`. Automations plan → switch on
-      what you agreed (offer 1–3 first) and tweak the message wording with the client.
+      what you agreed (offer 1–3 first) and tweak the message wording with the client. If `phone` is
+      the Twilio number, set `phoneTakesTexts: true` so /contact shows "Text us". Tweak
+      `crm.savedReplies` with the owner (their name, usual arrival time).
+- [ ] Give the owner their short review link, `<domain>/review` (works once `googleReviewUrl` is set),
+      for cards, invoices and QR codes.
 - [ ] **CRM** (`crm` in the same file, details in `docs/crm.md`): website-only plan → `inbox.enabled: false`.
       Paid upgrades (`quotes`, `reports`, `import`) stay `false` unless the client bought them.
       Quotes → also do the Stripe steps in `docs/crm.md` at launch.
@@ -108,6 +112,9 @@ Create each service's piece, then add all keys to Vercel in one go.
       `https://client-slug.vercel.app` opens without a Vercel login. Send the client that link.
 - [ ] Test on `client-slug.vercel.app`: submit the form → lead appears in `/admin`, you get the
       lead email. Sign in to `/admin` with your magic link.
+- [ ] At handover, show the owner how to put the dashboard on their phone: open `/admin` in Safari
+      → Share → **Add to Home Screen** (Android Chrome: menu → **Install app**). It opens full screen
+      with their initial as the icon.
 - [ ] Repo protection: GitHub repo → **Settings → Branches → Add branch ruleset** for `main` →
       require the **Lint, type check, build** and **Secret scan (gitleaks)** checks.
 
@@ -146,7 +153,8 @@ Create each service's piece, then add all keys to Vercel in one go.
 
 **Automations plan only** (`docs/automations.md` has the details)
 - [ ] Twilio: buy the number, set the Voice and Messaging webhooks, add `TWILIO_ACCOUNT_SID`,
-      `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER`, `TWILIO_FORWARD_TO` in Vercel.
+      `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER`, `TWILIO_FORWARD_TO` in Vercel, plus
+      `OWNER_ALERT_PHONE` if new-lead texts should go to a different phone.
 - [ ] A2P 10DLC campaign **approved** and the number attached to it.
 - [ ] Cal.com webhook + `CAL_WEBHOOK_SECRET` (booking reminders).
 - [ ] Redeploy. `/admin` → **Automations** shows every module you switched on as **On**
