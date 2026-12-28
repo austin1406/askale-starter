@@ -29,6 +29,8 @@ export const site = {
    * which forwards to the real phone (TWILIO_FORWARD_TO). Use E.164: +1 then 10 digits.
    */
   phone: "+12145550123", // EXAMPLE
+  /** True when `phone` can receive texts (the Twilio number, automation plans): /contact shows a "Text us" link. */
+  phoneTakesTexts: false,
   email: "hello@example.com", // EXAMPLE, public contact email
   address: {
     // Leave street empty for service-area businesses that don't want a public address.
@@ -131,7 +133,10 @@ export const site = {
     reviewRequests: {
       enabled: true,
       delayHours: 2,
-      sms: "Thanks for choosing {business}, {first}! Would you leave us a quick review? It really helps: {link}",
+      // Everyone gets the same Google link. Never send only happy customers to Google: Google's review
+      // policy bans "selectively soliciting positive reviews" and the FTC bans suppressing bad ones.
+      // Replies to this text reach the owner (forwarded email + inbox), so "how did we do?" still works.
+      sms: "Thanks, {first}! How did {business} do? A quick review helps a lot: {link} Or reply here if we could do better.",
     },
     missedCallTextBack: {
       enabled: true,
@@ -213,6 +218,18 @@ export const site = {
       daysUntilDue: 7,
     },
     reports: { enabled: false },
+    /**
+     * One-tap starters in the message box on a customer's page (every plan that has the inbox).
+     * {first} = customer's first name, {business}, {owner}, {link} = booking link, {review} = Google
+     * review link. The owner can edit the text before sending. Ask Askale to change this list.
+     */
+    savedReplies: [
+      { label: "Got it", text: "Hi {first}, this is {owner} from {business}. Got your message, I'll call you shortly." },
+      { label: "Book a time", text: "Hi {first}, you can pick a time that works for you here: {link}" },
+      { label: "On my way", text: "Hi {first}, {owner} from {business} here. I'm on my way and should be there in about 20 minutes." },
+      { label: "Running late", text: "Hi {first}, sorry, we're running about 15 minutes behind. Thanks for your patience!" },
+      { label: "Ask for a review", text: "Hi {first}, thanks again for choosing {business}! If you have a minute, a quick review really helps: {review}" },
+    ] as readonly { label: string; text: string }[],
     import: { enabled: false },
   },
 } as const;

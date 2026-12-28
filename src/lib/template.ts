@@ -1,6 +1,6 @@
 import { site } from "@/site.config";
 
-/** Fills {first}, {business}, {owner}, {link}, {when} in a message template from site.config.ts. */
+/** Fills {first}, {business}, {owner}, {link}, {when}, {review} in a message template from site.config.ts. */
 export function fill(template: string, vars: { name?: string | null; link?: string; when?: string } = {}) {
   const first = vars.name?.trim().split(/\s+/)[0] || "there";
   return template
@@ -9,6 +9,7 @@ export function fill(template: string, vars: { name?: string | null; link?: stri
     .replaceAll("{owner}", site.owner)
     .replaceAll("{link}", vars.link ?? "")
     .replaceAll("{when}", vars.when ?? "")
+    .replaceAll("{review}", site.googleReviewUrl)
     .replace(/\s+([.!?])/g, "$1")
     .trim();
 }

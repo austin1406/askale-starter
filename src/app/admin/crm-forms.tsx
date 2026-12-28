@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 
 import { importContacts, setJobAmount, type ImportState } from "@/app/admin/contacts/actions";
 import { addTask, createQuote, quoteStep, sendMessage, type ActionState } from "@/app/admin/crm-actions";
@@ -92,10 +92,30 @@ export function JobAmountForm({ leadId, cents }: { leadId: string; cents: number
 
 // ── Inbox ────────────────────────────────────────────────────────────────────
 
-export function MessageComposer({ contactId, canText, hasEmail }: { contactId: string; canText: boolean; hasEmail: boolean }) {
+export function MessageComposer({
+  contactId,
+  canText,
+  hasEmail,
+  replies = [],
+}: {
+  contactId: string;
+  canText: boolean;
+  hasEmail: boolean;
+  /** Saved replies (site.crm.savedReplies), already filled in for this customer. */
+  replies?: { label: string; text: string }[];
+}) {
   const [state, action, pending] = useActionState(sendMessage, {});
   const [channel, setChannel] = useState<"sms" | "email">(canText ? "sms" : "email");
   const [length, setLength] = useState(0);
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
+  function applyReply(text: string) {
+    const el = bodyRef.current;
+    if (!el) return;
+    el.value = text;
+    setLength(text.length);
+    el.focus();
+    el.setSelectionRange(text.length, text.length);
+  }
   if (!canText && !hasEmail) {
     return <p className="text-sm text-muted-foreground">Add an email address (or get permission to text) to message this customer.</p>;
   }
@@ -131,10 +151,25 @@ export function MessageComposer({ contactId, canText, hasEmail }: { contactId: s
           <Input id="msg-subject" name="subject" maxLength={150} placeholder="Subject (optional)" />
         </>
       )}
+      {replies.length > 0 && (
+        <div className="flex flex-wrap gap-1.5" aria-label="Saved replies">
+          {replies.map((r) => (
+            <button
+              key={r.label}
+              type="button"
+              onClick={() => applyReply(r.text)}
+              className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              {r.label}
+            </button>
+          ))}
+        </div>
+      )}
       <Label htmlFor="msg-body" className="sr-only">
         Message
       </Label>
       <Textarea
+        ref={bodyRef}
         id="msg-body"
         name="body"
         rows={3}

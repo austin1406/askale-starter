@@ -25,6 +25,7 @@ import {
   type MessageRow,
 } from "@/lib/leads";
 import { formatPhone } from "@/lib/phone";
+import { bookingLink, fill } from "@/lib/template";
 import { site } from "@/site.config";
 
 export default function ContactPage({ params }: PageProps<"/admin/contacts/[id]">) {
@@ -302,7 +303,12 @@ async function ContactDetail({ params }: { params: PageProps<"/admin/contacts/[i
           </h2>
           {site.crm.inbox.enabled && (
             <div className="mt-4 rounded-2xl border border-border bg-card p-4">
-              <MessageComposer contactId={contact.id} canText={canText} hasEmail={Boolean(contact.email)} />
+              <MessageComposer
+                contactId={contact.id}
+                canText={canText}
+                hasEmail={Boolean(contact.email)}
+                replies={site.crm.savedReplies.map((r) => ({ label: r.label, text: fill(r.text, { name: contact.name, link: bookingLink() }) }))}
+              />
             </div>
           )}
           <div className="mt-4">

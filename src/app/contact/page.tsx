@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Clock, Mail, MapPin, Phone } from "lucide-react";
+import { Clock, Mail, MapPin, MessageSquare, Phone } from "lucide-react";
 
 import { CalEmbed } from "@/components/cal-embed";
 import { ContactForm } from "@/components/contact-form";
@@ -29,6 +29,14 @@ export default function ContactPage() {
               {formatPhone(site.phone)}
             </a>
           </li>
+          {site.phoneTakesTexts && (
+            <li className="flex items-center gap-3">
+              <MessageSquare className="size-5 shrink-0 text-accent" />
+              <a href={`sms:${site.phone}`} className="hover:text-foreground">
+                Text us at {formatPhone(site.phone)}
+              </a>
+            </li>
+          )}
           <li className="flex items-center gap-3">
             <Mail className="size-5 shrink-0 text-accent" />
             <a href={`mailto:${site.email}`} className="hover:text-foreground">

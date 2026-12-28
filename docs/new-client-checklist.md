@@ -41,7 +41,11 @@ booking yourself). Every key goes in Vercel's Environment Variables, never in th
       address, hours, services, reviews, about, FAQs, `schemaType`, `googleReviewUrl`). Set `url` to
       `https://client-slug.vercel.app` for now.
 - [ ] **Modules**: website-only plan → set every `enabled` to `false`. Automations plan → switch on
-      what you agreed (offer 1–3 first) and tweak the message wording with the client.
+      what you agreed (offer 1–3 first) and tweak the message wording with the client. If `phone` is
+      the Twilio number, set `phoneTakesTexts: true` so /contact shows "Text us". Tweak
+      `crm.savedReplies` with the owner (their name, usual arrival time).
+- [ ] Give the owner their short review link, `<domain>/review` (works once `googleReviewUrl` is set),
+      for cards, invoices and QR codes.
 - [ ] **CRM** (`crm` in the same file, details in `docs/crm.md`): website-only plan → `inbox.enabled: false`.
       Paid upgrades (`quotes`, `reports`, `import`) stay `false` unless the client bought them.
       Quotes → also do the Stripe steps in `docs/crm.md` at launch.

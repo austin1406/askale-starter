@@ -13,7 +13,7 @@ table and shown on `/admin`.
 |---|---|---|---|
 | `leadReply` | Someone fills in the form (or books online) | A text right away (if they ticked the SMS box), then a follow-up after `followUpAfterDays` if the lead is still "New" | Twilio, Inngest |
 | `bookingReminders` | A Cal.com booking is made or moved | A text (or email) `hoursBefore` the appointment; skipped if it was cancelled or moved | Cal.com webhook, Twilio, Inngest |
-| `reviewRequests` | Staff move a job to **Done** on the `/admin` pipeline | The Google review link, `delayHours` later | Inngest (+ Twilio to text) |
+| `reviewRequests` | Staff move a job to **Done** on the `/admin` pipeline | "How did we do?" with the Google review link, `delayHours` later. Every customer gets the same link; a reply ("could do better") reaches the owner by the forwarded email and the inbox | Inngest (+ Twilio to text) |
 | `missedCallTextBack` | A call to the Twilio number isn't answered | A text to the caller (once per 12 h per number); the caller becomes a lead | Twilio, Inngest |
 | `afterHoursReply` | Someone texts the Twilio number outside `hours` | With `ai: true` and `ANTHROPIC_API_KEY`: a short AI answer from the site's facts that says when you open; otherwise the fixed "we're closed" text (once per 12 h per number either way) | Twilio, Inngest (+ Claude key for AI) |
 | `rebookingReminders` | Job moved to **Done** | "Time for your next visit?" `afterDays` later | Inngest |
@@ -44,6 +44,12 @@ fixed text goes instead, so nobody is left without a reply.
 
 ## Rules built in
 
+- **No review gating.** Never change `reviewRequests` to send only happy customers to Google, or to
+  ask for a rating first and send only 4-5 stars there. Google's review policy prohibits "selectively
+  soliciting positive reviews", and the FTC's 2024 rule bans suppressing negative ones. Unhappy
+  customers can reply to the text, and the owner gets that reply.
+- **Short review link.** `<domain>/review` redirects to `googleReviewUrl`. Put it on business cards,
+  invoices, receipts or a QR code.
 - **Consent.** Leads from the form are only texted if they ticked "Text me about my request".
   People who called or texted the business number can be texted back. Booking reminders go to the
   number given when booking. Everyone else gets the same message by email.
