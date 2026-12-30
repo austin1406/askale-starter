@@ -15,6 +15,8 @@ export async function sendEmail(opts: {
   html: string;
   kind: string;
   replyTo?: string;
+  /** Hidden copy, e.g. Askale on the monthly report. */
+  bcc?: string;
   leadId?: string | null;
   /** What to save in the messages log. Defaults to the subject. */
   logBody?: string;
@@ -31,6 +33,7 @@ export async function sendEmail(opts: {
     subject: opts.subject,
     html: opts.html,
     replyTo: opts.replyTo,
+    bcc: opts.bcc,
   });
   if (error || !data) throw new Error(`Resend error: ${error?.message ?? "unknown"}`);
 

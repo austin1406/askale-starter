@@ -228,7 +228,7 @@ export const monthlyReport = inngest.createFunction(
     if (!site.crm.monthlyReport.enabled || !to) return { skipped: "report off" };
     const report = await step.run("build-report", () => buildMonthlyReport(db(), previousMonth()));
     const email = monthlyReportEmail(report, site.smsMonthlyCap, `${site.url}/admin`);
-    return step.run("send", () => sendEmail({ to, ...email, kind: "monthly_report" }));
+    return step.run("send", () => sendEmail({ to, bcc: process.env.REPORT_COPY_TO || undefined, ...email, kind: "monthly_report" }));
   },
 );
 

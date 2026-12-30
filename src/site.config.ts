@@ -232,7 +232,40 @@ export const site = {
     ] as readonly { label: string; text: string }[],
     import: { enabled: false },
   },
+
+  // ── Before and after (docs/new-client-checklist.md, Phase 0 and "30 and 90 days") ──
+  /**
+   * The owner's own numbers from before launch, so the monthly report can show what changed.
+   * Ask the four questions on the kickoff call and fill them in; leave any you didn't get as null
+   * and that line is left out. The report words it as "since we launched", never "because of us".
+   */
+  results: {
+    /** Go-live date, "YYYY-MM-DD". Empty = the "Since we launched" section stays hidden. */
+    launchedOn: "",
+    before: {
+      /** When you asked, "YYYY-MM-DD". */
+      collectedOn: "",
+      /** Leads or calls asking for work, per month (their best guess). */
+      leadsPerMonth: null as number | null,
+      /** Calls they miss in a typical week. */
+      missedCallsPerWeek: null as number | null,
+      /** Google review count and star rating, from their Google Business Profile. */
+      googleReviews: null as number | null,
+      googleRating: null as number | null,
+      /** Booked customers who don't show up, per month (only if they take bookings). */
+      noShowsPerMonth: null as number | null,
+    },
+    /**
+     * What you see or hear at each check-in (about 30 and 90 days after launch): look up the Google
+     * review count and rating yourself, ask the owner about no-shows. Add one line per check-in, e.g.
+     * { on: "2027-02-15", googleReviews: 31, googleRating: 4.7, noShowsPerMonth: 1 }.
+     * The report uses the newest one.
+     */
+    checkIns: [] as readonly CheckIn[],
+  },
 } as const;
+
+type CheckIn = { on: string; googleReviews?: number; googleRating?: number; noShowsPerMonth?: number };
 
 export type Site = typeof site;
 export type ModuleId = keyof Site["modules"];
