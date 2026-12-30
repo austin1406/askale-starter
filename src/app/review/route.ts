@@ -1,3 +1,4 @@
+import { hasReviewLink } from "@/lib/template";
 import { site } from "@/site.config";
 
 /**
@@ -5,8 +6,6 @@ import { site } from "@/site.config";
  * sends people to the Google "write a review" page (site.googleReviewUrl).
  */
 export function GET() {
-  if (!site.googleReviewUrl || site.googleReviewUrl.includes("EXAMPLE")) {
-    return new Response("Not found", { status: 404 });
-  }
+  if (!hasReviewLink()) return new Response("Not found", { status: 404 });
   return Response.redirect(site.googleReviewUrl, 302);
 }

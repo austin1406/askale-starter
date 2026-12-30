@@ -136,6 +136,8 @@ export function sinceLaunch(
   const r = site.results;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(r.launchedOn)) return null;
   const [ly, lm, ld] = r.launchedOn.split("-").map(Number);
+  // A typo like "2027-13-05" or "2027-02-30" would print a wrong date; leave the section out instead.
+  if (new Date(Date.UTC(ly, lm - 1, ld)).toISOString().slice(0, 10) !== r.launchedOn) return null;
   const [y, mo] = month.split("-").map(Number);
   const monthNo = (y - ly) * 12 + (mo - lm) + 1;
   if (monthNo < 1) return null;

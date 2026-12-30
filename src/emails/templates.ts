@@ -185,7 +185,8 @@ ${r.sinceLaunch ? sinceLaunchBlock(r.sinceLaunch) : ""}
 export function newLeadOwnerText(lead: LeadLike & { id: string }, adminUrl: string) {
   // Plain ASCII only: one emoji or curly quote switches the whole text to a costlier encoding
   // (70 characters a segment instead of 160).
-  const ascii = (t: string) => t.normalize("NFKD").replace(/[^\x20-\x7E]/g, "").replace(/\s+/g, " ").trim();
+  // Spaces first: stripping first would glue "Line one\nLine two" into "Line oneLine two".
+  const ascii = (t: string) => t.normalize("NFKD").replace(/\s+/g, " ").replace(/[^\x20-\x7E]/g, "").replace(/ {2,}/g, " ").trim();
   const who = [lead.name && ascii(lead.name), lead.phone ? formatPhone(lead.phone) : lead.email].filter(Boolean).join(", ") || "someone";
   const from = SOURCE_LABELS[lead.source] ?? lead.source;
   const msg = lead.message ? ascii(lead.message) : "";
