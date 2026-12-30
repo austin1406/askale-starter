@@ -20,6 +20,14 @@ booking yourself). Every key goes in Vercel's Environment Variables, never in th
 - [ ] **Collect from the client**: business name, phone, email, address (or "service area only"),
       hours, services with one-line descriptions, 2–3 real reviews (with permission), about text,
       logo, photos, brand colours, Google Business Profile link and its "Ask for reviews" link.
+- [ ] **Before numbers** (5 min on the kickoff call). Ask, and write the answers in `results.before`
+      in `src/site.config.ts` with today's date as `collectedOn`. Their best guess is fine; skip a
+      question they can't answer (leave it `null`).
+      1. About how many leads or calls asking for work do you get a month?
+      2. About how many calls do you miss in a typical week?
+      3. How many Google reviews do you have, and what's the rating? (Check their profile together.)
+      4. If you take bookings: about how many customers don't show up a month?
+      These feed the "Since we launched" section of their monthly report.
 - [ ] **Client buys their domain** in their own registrar account (Porkbun, GoDaddy, Namecheap…).
       They keep it in their name. Don't connect anything yet.
 - [ ] **Automations plan only**: start Twilio **A2P 10DLC** registration now, it takes days to weeks
@@ -134,7 +142,8 @@ Create each service's piece, then add all keys to Vercel in one go.
       **CNAME** for `www`). Delete any old A/CNAME records for the same names, and turn off the
       registrar's "parking" or URL forwarding.
 - [ ] Wait until Vercel shows both domains **Valid Configuration** (minutes to a few hours).
-- [ ] `src/site.config.ts`: set `url` to `https://clientdomain.com`, push.
+- [ ] `src/site.config.ts`: set `url` to `https://clientdomain.com` and `results.launchedOn` to
+      today's date, push.
 
 **Email**
 - [ ] Resend → **Domains → Add Domain** `clientdomain.com` → add the shown DNS records (MX, TXT/SPF,
@@ -210,8 +219,24 @@ Create each service's piece, then add all keys to Vercel in one go.
       the **Pipeline** (drag a job to Done to send the review request), **Customers** (notes, tags,
       tasks, job value) and, if in their plan, **Inbox**, quotes and **Reports**, and a short
       walkthrough video.
+- [ ] Vercel: add `REPORT_COPY_TO` = your own email, so you get a hidden copy of their monthly
+      report and can follow every client's results without logging in to each `/admin`.
+- [ ] Put two check-ins on your calendar: **30 days** and **90 days** after launch (see below).
 - [ ] Start the monthly care plan (Stripe Payment Link for $50 or $100).
 - [ ] Add the client to the Project status dashboard.
+
+## 30 and 90 days after launch (check-ins)
+
+A 10-minute call or text with the owner, so their report shows real before-and-after numbers.
+
+- [ ] Look up their Google review count and rating yourself.
+- [ ] If they take bookings, ask about how many no-shows they had last month.
+- [ ] Add a line to `results.checkIns` in `src/site.config.ts`, e.g.
+      `{ on: "2027-02-15", googleReviews: 31, googleRating: 4.7, noShowsPerMonth: 1 }`, and push.
+      Leads and missed calls come from the site automatically.
+- [ ] Ask how it's going. Good numbers → ask for a short testimonial you can put on askale.app.
+      Word results as "since we launched", never "we caused": the before figures are their estimates
+      and other things change too (season, ads, word of mouth).
 
 ## Every month (maintenance)
 

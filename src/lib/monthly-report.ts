@@ -21,6 +21,14 @@ export type MonthlyReport = {
   autoReplies: number | null; // instant lead replies + follow-ups + after-hours replies
   textsSent: number | null;
   chatMessages: number | null; // null when AI chat is off
+  sinceLaunch: SinceLaunch | null; // null until site.results.launchedOn is set
+};
+
+export type SinceLaunch = {
+  month: number; // 1 = the month the site went live
+  partial: boolean; // went live after the 1st, so month 1 is short
+  launchedOn: string; // "Jan 15, 2027"
+  rows: { label: string; before: string; now: string; note?: string }[];
 };
 
 /** The month before `now`, as "YYYY-MM" in the business's time zone. */
@@ -84,6 +92,9 @@ export async function buildMonthlyReport(db: SupabaseClient, month: string): Pro
   const smsOn = [m.leadReply, m.bookingReminders, m.reviewRequests, m.missedCallTextBack, m.afterHoursReply, m.rebookingReminders, m.referralAsk].some((x) => x.enabled);
 
   const priced = done.filter((d) => d.amount_cents != null);
+  const missedCallsCaught = shown(m.missedCallTextBack.enabled, count(["missed_call"]));
+  const reviewRequests = shown(m.reviewRequests.enabled, count(["review_request"]));
+  const reminders = shown(m.bookingReminders.enabled, count(["booking_reminder"]));
 
   return {
     month,
@@ -96,10 +107,84 @@ export async function buildMonthlyReport(db: SupabaseClient, month: string): Pro
     jobsDone: done.length,
     revenueCents: priced.length ? priced.reduce((sum, d) => sum + d.amount_cents!, 0) : null,
     bookings: shown(Boolean(site.calLink) || m.bookingReminders.enabled, bookings),
-    reviewRequests: shown(m.reviewRequests.enabled, count(["review_request"])),
-    missedCallsCaught: shown(m.missedCallTextBack.enabled, count(["missed_call"])),
+    reviewRequests,
+    missedCallsCaught,
     autoReplies: shown(m.leadReply.enabled || m.afterHoursReply.enabled, count(["lead_reply", "lead_follow_up", "after_hours"])),
     textsSent: shown(smsOn, textsSent),
     chatMessages: site.modules.aiChat.enabled ? chatMessages : null,
+    sinceLaunch: sinceLaunch(month, { leads: leads.length, missedCallsCaught, reviewRequests, reminders }),
   };
+}
+
+const n = (x: number) => x.toLocaleString("en-US");
+const plural = (x: number, one: string, many = `${one}s`) => `${n(x)} ${x === 1 ? one : many}`;
+const shortDate = (ymd: string, year = false) =>
+  new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", ...(year && { year: "numeric" }), timeZone: "UTC" }).format(
+    new Date(`${ymd}T12:00:00Z`),
+  );
+const reviews = (count: number, rating: number | null | undefined) => `${plural(count, "review")}${rating != null ? ` (${rating.toFixed(1)}★)` : ""}`;
+
+/**
+ * Before-and-after lines for the report, from the owner's pre-launch numbers in site.results.
+ * Only questions that were answered get a line. "Before" figures are the owner's own estimates,
+ * so the wording stays "since we launched" and never claims the site caused the change.
+ */
+export function sinceLaunch(
+  month: string,
+  now: { leads: number; missedCallsCaught: number | null; reviewRequests: number | null; reminders: number | null },
+): SinceLaunch | null {
+  const r = site.results;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(r.launchedOn)) return null;
+  const [ly, lm, ld] = r.launchedOn.split("-").map(Number);
+  const [y, mo] = month.split("-").map(Number);
+  const monthNo = (y - ly) * 12 + (mo - lm) + 1;
+  if (monthNo < 1) return null;
+
+  const b = r.before;
+  const latest = (key: "googleReviews" | "noShowsPerMonth") =>
+    [...r.checkIns].filter((c) => c[key] != null).sort((a, c) => c.on.localeCompare(a.on))[0];
+  const rows: SinceLaunch["rows"] = [];
+
+  if (b.leadsPerMonth != null) {
+    const diff = now.leads - b.leadsPerMonth;
+    rows.push({
+      label: "Leads",
+      before: `about ${n(b.leadsPerMonth)} a month`,
+      now: `${n(now.leads)} last month`,
+      note: diff === 0 ? "about the same" : `${n(Math.abs(diff))} ${diff > 0 ? "more" : "fewer"} than before`,
+    });
+  }
+  if (b.missedCallsPerWeek != null && now.missedCallsCaught != null) {
+    rows.push({
+      label: "Missed calls",
+      before: `about ${n(b.missedCallsPerWeek)} a week went unanswered`,
+      now: `${plural(now.missedCallsCaught, "missed call")} got a text back right away`,
+    });
+  }
+  if (b.googleReviews != null) {
+    const c = latest("googleReviews");
+    const gained = c ? c.googleReviews! - b.googleReviews : 0;
+    rows.push({
+      label: "Google reviews",
+      before: reviews(b.googleReviews, b.googleRating),
+      now: c ? `${reviews(c.googleReviews!, c.googleRating)} on ${shortDate(c.on)}` : "updated at your next check-in",
+      note: [
+        c && gained > 0 ? `${n(gained)} new since launch` : null,
+        now.reviewRequests != null ? `${plural(now.reviewRequests, "review request")} sent last month` : null,
+      ]
+        .filter(Boolean)
+        .join(" · ") || undefined,
+    });
+  }
+  if (b.noShowsPerMonth != null) {
+    const c = latest("noShowsPerMonth");
+    rows.push({
+      label: "No-shows",
+      before: `about ${n(b.noShowsPerMonth)} a month`,
+      now: c ? `about ${n(c.noShowsPerMonth!)} a month (as of ${shortDate(c.on)})` : "updated at your next check-in",
+      note: now.reminders != null ? `${plural(now.reminders, "reminder")} sent last month` : undefined,
+    });
+  }
+  if (rows.length === 0) return null;
+  return { month: monthNo, partial: monthNo === 1 && ld > 1, launchedOn: shortDate(r.launchedOn, true), rows };
 }

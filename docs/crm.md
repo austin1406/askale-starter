@@ -12,7 +12,7 @@ extras are either part of the automation plans or paid upgrades quoted per job.
 | Job value, **lifetime value**, **last visit** | customer page and list | Every plan | always on |
 | **Tasks** and reminders, daily to-do list on the dashboard | `/admin`, customer page | Every plan | always on |
 | Daily to-do email (7 AM, to `CONTACT_TO_EMAIL`) | email | Every plan | `crm.taskDigest` |
-| **Monthly results email** (1st of the month, 8 AM): leads, jobs done, plus bookings, review requests, missed calls caught, texts used and chat messages for the modules that are on | email to `CONTACT_TO_EMAIL` | Every plan | `crm.monthlyReport` |
+| **Monthly results email** (1st of the month, 8 AM): leads, jobs done, plus bookings, review requests, missed calls caught, texts used and chat messages for the modules that are on, and a "Since we launched" before-and-after table once `results` is filled in (optional hidden copy to `REPORT_COPY_TO`) | email to `CONTACT_TO_EMAIL` | Every plan | `crm.monthlyReport` |
 | **Inbox**: text or email a customer from their page; list of conversations | `/admin/inbox`, customer page | Automation plans ($100 and $75/mo) | `crm.inbox` |
 | **Saved replies**: one-tap starters above the message box (Got it, Book a time, On my way, Running late, Ask for a review), editable before sending | customer page | With the inbox | `crm.savedReplies` |
 | **Quotes → Stripe invoices**, paid/unpaid on the customer | customer page | Paid upgrade | `crm.quotes` |

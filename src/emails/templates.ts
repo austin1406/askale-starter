@@ -124,7 +124,28 @@ type ReportLike = {
   autoReplies: number | null;
   textsSent: number | null;
   chatMessages: number | null;
+  sinceLaunch: {
+    month: number;
+    partial: boolean;
+    launchedOn: string;
+    rows: { label: string; before: string; now: string; note?: string }[];
+  } | null;
 };
+
+/** "Since we launched": the owner's pre-launch numbers next to last month's. */
+function sinceLaunchBlock(s: NonNullable<ReportLike["sinceLaunch"]>) {
+  const cell = `padding:10px 12px;border:1px solid ${b.border};background:#fff;vertical-align:top`;
+  const head = `padding:6px 12px;text-align:left;font-size:12px;font-weight:400;color:${b.muted}`;
+  const rows = s.rows
+    .map(
+      (r) =>
+        `<tr><th scope="row" style="${cell};text-align:left">${esc(r.label)}</th><td style="${cell};color:${b.muted}">${esc(r.before)}</td><td style="${cell}"><strong>${esc(r.now)}</strong>${r.note ? `<br><span style="font-size:12px;color:${b.muted}">${esc(r.note)}</span>` : ""}</td></tr>`,
+    )
+    .join("");
+  return `<h2 style="font-size:18px;margin:28px 0 4px">Since we launched</h2>
+<p style="font-size:13px;line-height:1.5;color:${b.muted};margin:0 0 10px">Month ${s.month} since your new site went live on ${esc(s.launchedOn)}${s.partial ? " (a partial month)" : ""}. "Before" is what you told us at the start.</p>
+<table style="border-collapse:collapse;width:100%;font-size:14px"><tr><th style="${head}"></th><th style="${head}">Before</th><th style="${head}">Now</th></tr>${rows}</table>`;
+}
 
 /** Monthly results email to the business: what came in and what ran for them last month. */
 export function monthlyReportEmail(r: ReportLike, smsCap: number, adminUrl: string) {
@@ -155,6 +176,7 @@ export function monthlyReportEmail(r: ReportLike, smsCap: number, adminUrl: stri
 <p style="font-size:15px;line-height:1.6;margin:0 0 16px">Hi ${esc(site.owner)}, here's what came in last month and what your website did for you.</p>
 <table style="border-collapse:collapse;width:100%;font-size:14px">${rows.join("")}</table>
 ${sources}
+${r.sinceLaunch ? sinceLaunchBlock(r.sinceLaunch) : ""}
 <p style="font-size:14px"><a href="${esc(adminUrl)}" style="color:${b.accent}">Open your dashboard</a> for every lead and customer.</p>`),
   };
 }
