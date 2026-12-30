@@ -128,6 +128,9 @@ Run the site locally with `npx inngest-cli@latest dev` in a second terminal (`IN
 `.env.local`), submit the form, and watch the run at http://localhost:8288. Sleeps can be skipped
 from the Inngest dev UI. Without Twilio keys, texts are logged as "not configured" instead of sent.
 
+To try the text features (owner commands, missed-call text-back, after-hours replies) before
+Twilio is set up or approved, use test mode and `npm run text`: see `docs/test-texts-locally.md`.
+
 ## Adding a new module later
 
 1. Add its settings to `site.modules` in `src/site.config.ts` (with `enabled`).

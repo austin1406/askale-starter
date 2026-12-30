@@ -1,6 +1,6 @@
 import "server-only";
 
-import { hasTwilio } from "@/lib/env";
+import { hasTwilio, smsTestMode } from "@/lib/env";
 import { localMonth, zonedTime } from "@/lib/hours";
 import { toE164 } from "@/lib/phone";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
@@ -60,7 +60,8 @@ export async function sentRecently(phone: string, kind: string, hours: number) {
 export async function sendSms(opts: { to: string; body: string; kind: string; leadId?: string | null }): Promise<SendResult> {
   const to = toE164(opts.to);
   if (!to) return { sent: false, reason: "invalid_number" };
-  if (!hasTwilio()) {
+  const testMode = smsTestMode();
+  if (!hasTwilio() && !testMode) {
     console.warn(`[sms] Twilio not configured; skipped ${opts.kind} text.`);
     return { sent: false, reason: "not_configured" };
   }
@@ -69,6 +70,8 @@ export async function sendSms(opts: { to: string; body: string; kind: string; le
     console.warn(`[sms] Monthly cap of ${site.smsMonthlyCap} texts reached; skipped ${opts.kind}.`);
     return { sent: false, reason: "monthly_cap" };
   }
+
+  if (testMode) return logTestText(to, opts);
 
   const sid = process.env.TWILIO_ACCOUNT_SID!;
   const from = process.env.TWILIO_PHONE_NUMBER!;
@@ -104,4 +107,24 @@ export async function sendSms(opts: { to: string; body: string; kind: string; le
       provider_id: data.sid,
     });
   return { sent: true, id: data.sid };
+}
+
+/** SMS_TEST_MODE: log the text as if Twilio had sent it (same row in public.messages), but send nothing. */
+async function logTestText(to: string, opts: { body: string; kind: string; leadId?: string | null }): Promise<SendResult> {
+  const from = process.env.TWILIO_PHONE_NUMBER || "+15555550100";
+  const id = `test-${crypto.randomUUID()}`;
+  console.info(`[sms test] ${opts.kind} to ${to}:\n${opts.body}`);
+  await getSupabaseAdmin()
+    ?.from("messages")
+    .insert({
+      lead_id: opts.leadId ?? null,
+      channel: "sms",
+      direction: "outbound",
+      kind: opts.kind,
+      to_address: to,
+      from_address: from,
+      body: opts.body.slice(0, 2000),
+      provider_id: id,
+    });
+  return { sent: true, id };
 }
