@@ -10,6 +10,7 @@ import { site } from "@/site.config";
  *   job/completed  staff moved a job to Done on the /admin pipeline
  *   call/missed    a call to the Twilio number wasn't answered
  *   sms/received   someone texted the Twilio number
+ *   owner/text     the owner texted the Twilio number from their own phone (text assistant)
  *   crm/message.send  staff sent a text or email from a customer's page (inbox)
  *   crm/quote.send    staff emailed a quote
  *   crm/quote.invoice staff turned a quote into a Stripe invoice
@@ -21,6 +22,7 @@ export type SiteEvent =
   | { name: "job/completed"; data: { leadId: string } }
   | { name: "call/missed"; data: { from: string; callSid: string } }
   | { name: "sms/received"; data: { from: string; body: string; leadId: string | null } }
+  | { name: "owner/text"; data: { from: string; body: string } }
   | { name: "crm/message.send"; data: { contactId: string; channel: "sms" | "email"; body: string; subject?: string } }
   | { name: "crm/quote.send"; data: { quoteId: string } }
   | { name: "crm/quote.invoice"; data: { quoteId: string } }

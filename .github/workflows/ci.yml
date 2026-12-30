@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   check:
-    name: Lint, type check, build
+    name: Lint, type check, test, build
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -26,6 +26,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      - run: npm test
       - run: npm run build
         env:
           NEXT_TELEMETRY_DISABLED: 1
