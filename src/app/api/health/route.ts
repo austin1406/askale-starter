@@ -1,13 +1,13 @@
 import { connection } from "next/server";
 
-import { pingRedis } from "@/lib/rate-limit";
+import { touchRedis } from "@/lib/rate-limit";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 
 /**
  * Health check for uptime monitoring (Better Stack).
  *
  * Returns 200 when the app is up and the database and Redis answer, 503 otherwise.
- * The tiny database read and Redis PING on every check also keep a free-plan Supabase
+ * The tiny database read and Redis write on every check also keep a free-plan Supabase
  * project from pausing and a free Upstash database from being archived for inactivity.
  * Redis counts as down only when it is configured: without Upstash keys (local dev)
  * rate limiting is skipped, so there is nothing to check.
@@ -28,7 +28,7 @@ export async function GET() {
   // Both checks run side by side so the health check stays fast.
   const [{ error }, redis] = await Promise.all([
     supabase.from("leads").select("id", { count: "exact", head: true }),
-    pingRedis(),
+    touchRedis(),
   ]);
   if (error) console.error("[health] database check failed:", error.message);
   const database = error ? "unreachable" : "ok";
