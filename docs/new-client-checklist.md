@@ -166,10 +166,14 @@ Create each service's piece, then add all keys to Vercel in one go.
       `OWNER_ALERT_PHONE` if new-lead texts should go to a different phone.
 - [ ] A2P 10DLC campaign **approved** and the number attached to it.
 - [ ] Cal.com webhook + `CAL_WEBHOOK_SECRET` (booking reminders).
+- [ ] Text assistant, if on (`modules.textAssistant`): `ANTHROPIC_API_KEY`, the owner's cell as
+      `OWNER_ALERT_PHONE` (or `ASSISTANT_OWNER_PHONES`), and `CAL_API_KEY` + `CAL_OWNER_EMAIL` to move
+      bookings. Have the owner save the business number as "My Assistant" and text it `help`.
 - [ ] Redeploy. `/admin` → **Automations** shows every module you switched on as **On**
       (not "Needs setup").
 - [ ] Test each: call the number and don't answer (text-back), text it after hours, make a test
-      booking, drag a test job to **Done** on the pipeline (review request). Then delete the test leads.
+      booking, drag a test job to **Done** on the pipeline (review request). Text assistant: from the
+      owner's phone text `today`, then reply to the test lead and move the test booking (each with the code). Then delete the test leads.
 
 **Monitoring**
 - [ ] **Better Stack**: uptime.betterstack.com → **Monitors → Create monitor** → URL

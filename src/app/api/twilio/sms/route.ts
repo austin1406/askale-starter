@@ -1,5 +1,6 @@
 import { sendEvent } from "@/inngest/client";
 import { readTwilioWebhook, twiml } from "@/lib/messaging/twilio";
+import { assistantHandles } from "@/lib/owner-assistant";
 import { toE164 } from "@/lib/phone";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 
@@ -26,6 +27,24 @@ export async function POST(request: Request) {
     await db.from("sms_opt_outs").upsert({ phone: from });
   } else if (START.test(body)) {
     await db.from("sms_opt_outs").delete().eq("phone", from);
+  }
+
+  // The owner texting from their own phone talks to the text assistant (site.modules.textAssistant),
+  // not the customer flow: no lead, no forward, no after-hours reply.
+  if (assistantHandles(from)) {
+    await db.from("messages").insert({
+      lead_id: null,
+      channel: "sms",
+      direction: "inbound",
+      kind: "owner_command",
+      to_address: params.To ?? "",
+      from_address: from,
+      body: body || "(empty)",
+      status: "received",
+      provider_id: params.MessageSid ?? null,
+    });
+    if (!STOP.test(body)) await sendEvent({ name: "owner/text", data: { from, body } });
+    return twiml();
   }
 
   const { data: existing } = await db

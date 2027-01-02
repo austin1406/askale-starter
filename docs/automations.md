@@ -18,6 +18,7 @@ table and shown on `/admin`.
 | `afterHoursReply` | Someone texts the Twilio number outside `hours` | With `ai: true` and `ANTHROPIC_API_KEY`: a short AI answer from the site's facts that says when you open; otherwise the fixed "we're closed" text (once per 12 h per number either way) | Twilio, Inngest (+ Claude key for AI) |
 | `rebookingReminders` | Job moved to **Done** | "Time for your next visit?" `afterDays` later | Inngest |
 | `referralAsk` | Job moved to **Done** | A referral ask `afterDays` later | Inngest |
+| `textAssistant` | The owner texts the business number from their own phone | Answers ("today", "leads"), or a 4-digit code request before texting a lead or moving a booking. See [Text assistant](#text-assistant-run-it-by-text) | Twilio, Inngest, Claude key (+ Cal.com API key to move bookings) |
 | `aiChat` | A visitor types in the "Ask us" bubble on any public page | A short answer from the site's own details, or a pointer to the phone, contact form or booking | Claude API key, Upstash |
 
 The three "after the job" modules each wait their delay and then check the job is still **Done**
@@ -122,9 +123,64 @@ hidden without it. `model` defaults to Claude Haiku 5.5 ($0.10 / $0.50 per milli
 typical message costs well under a tenth of a cent, so even a full month at the cap stays under $1.
 A stronger model (Sonnet or Opus) can be set per client, at 20-40x the cost.
 
+## Text assistant ("run it by text")
+
+The owner runs the basics by texting the business's Twilio number from their own phone, with
+nothing to install. They save the number as something like "My Assistant". Texts from any other
+number are customers and are handled exactly as before.
+
+What they can text (plain English works; one-word ones don't need AI):
+
+| They text | It does |
+|---|---|
+| `today`, `tomorrow`, "what's on Friday?" | Lists that day's bookings (today to 2 weeks out) |
+| `leads`, "any new leads?" | Lists leads still in **New** |
+| "tell Maria I can come at 3" | Writes the text, shows it, waits for the code, then sends it (or emails if Maria never agreed to texts) and moves her to **Contacted** |
+| "move Maria to 3 PM Thursday" | Shows old and new time, waits for the code, moves it on Cal.com, texts Maria the new time |
+| `help` | Shows examples |
+| `ok`, `thanks` | Nothing (saves a text) |
+
+Anything else ("who hasn't paid?", "cancel Maria") gets "I can't do that by text yet" and a pointer to `/admin`.
+
+Safeguards:
+
+- **Owner only.** It answers only `ASSISTANT_OWNER_PHONES` (comma list), else `OWNER_ALERT_PHONE`,
+  else `TWILIO_FORWARD_TO`. With none set, nobody can use it.
+- **Code before any change.** Texting a customer or moving a booking is saved in `assistant_actions`
+  and only runs after the owner texts back the 4-digit code. The code goes to the owner's real phone,
+  so someone faking the owner's number can't see it. Codes last `confirmMinutes` (15), three wrong
+  tries cancel it, a newer request replaces an older one, and NO cancels. Each change runs once,
+  even if the code arrives twice. "Yes" alone gets "reply with the code".
+- **Checks before acting.** Only customers and bookings that are really in the database can be picked
+  (the AI sees labels like L1/B2, never ids). Moves into the past, more than 6 months out, or onto a
+  booking that changed in the meantime are refused. Outside-hours times get a warning.
+- **Limits.** `monthlyCommandCap` (300) owner texts a month, then one "use /admin" notice and silence
+  until the 1st. Replies to the owner count toward `smsMonthlyCap` unless `countsTowardTextCap: false`.
+  Texts to customers always count.
+- STOP from the owner still opts them out of every text, including new-lead alerts.
+
+Setup:
+
+1. Twilio, Inngest and the SMS webhook as above, and `ANTHROPIC_API_KEY`.
+2. Set the owner's cell (usually already there as `OWNER_ALERT_PHONE`).
+3. To move bookings: a Cal.com API key as `CAL_API_KEY`, and the owner's Cal.com email as
+   `CAL_OWNER_EMAIL` (otherwise Cal.com may ask the owner to confirm the new time). The Cal.com webhook
+   must include **Booking rescheduled**, which updates our copy and the reminder.
+4. Run the migration `20261230000000_owner_text_assistant.sql`, set `modules.textAssistant.enabled: true`,
+   and deploy.
+5. From the owner's phone: text `help`, `today`, `leads`, a reply to a test lead (then the code), and a
+   move of a test booking (then the code). Check the test customer got the texts.
+
+Cost: Claude Haiku reads each free-form text (well under a tenth of a cent). Each reply is one or two
+Twilio segments (about 1-2 cents).
+
 ## Testing a module
 
-Run the site locally with `npx inngest-cli@latest dev` in a second terminal (`INNGEST_DEV=1` in
+Unit tests: `npm test` (Vitest, `tests/unit/`). They run in CI on every PR. The text assistant has
+tests for each command, the code flow and its edge cases, with the database, Twilio, Claude and
+Cal.com faked.
+
+To try a module for real, run the site locally with `npx inngest-cli@latest dev` in a second terminal (`INNGEST_DEV=1` in
 `.env.local`), submit the form, and watch the run at http://localhost:8288. Sleeps can be skipped
 from the Inngest dev UI. Without Twilio keys, texts are logged as "not configured" instead of sent.
 

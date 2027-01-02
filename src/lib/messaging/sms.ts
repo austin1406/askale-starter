@@ -16,17 +16,23 @@ export function monthStart(now = new Date()) {
   return zonedTime(`${localMonth(now)}-01`, "00:00").toISOString();
 }
 
-/** Texts sent so far this month (all modules). */
+/** Texts that don't count toward smsMonthlyCap: the text assistant's replies to the owner, if switched off there. */
+const uncappedKinds = () => (site.modules.textAssistant.countsTowardTextCap ? [] : ["owner_assistant"]);
+
+/** Texts sent so far this month (all modules) that count toward the cap. */
 export async function smsSentThisMonth() {
   const db = getSupabaseAdmin();
   if (!db) return 0;
-  const { count } = await db
+  let query = db
     .from("messages")
     .select("id", { count: "exact", head: true })
     .eq("channel", "sms")
     .eq("direction", "outbound")
     .eq("status", "sent")
     .gte("created_at", monthStart());
+  const skip = uncappedKinds();
+  if (skip.length) query = query.not("kind", "in", `(${skip.join(",")})`);
+  const { count } = await query;
   return count ?? 0;
 }
 
@@ -57,7 +63,14 @@ export async function sentRecently(phone: string, kind: string, hours: number) {
  * Throws on a Twilio error so the background job retries.
  * Call it inside an Inngest step.run() so a retry never sends the same text twice.
  */
-export async function sendSms(opts: { to: string; body: string; kind: string; leadId?: string | null }): Promise<SendResult> {
+export async function sendSms(opts: {
+  to: string;
+  body: string;
+  kind: string;
+  leadId?: string | null;
+  /** Skip the monthly cap check (only for texts that don't count toward it, see uncappedKinds). */
+  ignoreCap?: boolean;
+}): Promise<SendResult> {
   const to = toE164(opts.to);
   if (!to) return { sent: false, reason: "invalid_number" };
   if (!hasTwilio()) {
@@ -65,7 +78,7 @@ export async function sendSms(opts: { to: string; body: string; kind: string; le
     return { sent: false, reason: "not_configured" };
   }
   if (await isOptedOut(to)) return { sent: false, reason: "opted_out" };
-  if ((await smsSentThisMonth()) >= site.smsMonthlyCap) {
+  if (!opts.ignoreCap && (await smsSentThisMonth()) >= site.smsMonthlyCap) {
     console.warn(`[sms] Monthly cap of ${site.smsMonthlyCap} texts reached; skipped ${opts.kind}.`);
     return { sent: false, reason: "monthly_cap" };
   }

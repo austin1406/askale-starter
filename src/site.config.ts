@@ -174,6 +174,28 @@ export const site = {
       /** Extra facts the bot may use (prices, brands, policies). Plain sentences, keep it short. */
       extraFacts: [] as readonly string[],
     },
+    textAssistant: {
+      // "Run it by text": the owner texts the business number from their own phone and an AI assistant
+      // answers: "what's on today?", "any new leads?", "tell Maria I can come at 3", "move Maria to
+      // 3 PM Thursday". Texts from any other number are handled as customers, as before.
+      // Owner's number: ASSISTANT_OWNER_PHONES, else OWNER_ALERT_PHONE, else TWILIO_FORWARD_TO.
+      // Anything that changes something (a text to a customer, moving a booking) waits for the owner to
+      // text back a 4-digit code. Needs Twilio + Inngest; the Claude key for free-form requests
+      // ("today", "tomorrow" and "leads" work without it); CAL_API_KEY to move bookings.
+      // See docs/automations.md.
+      enabled: false,
+      /** Claude model that reads the owner's texts. */
+      model: "claude-haiku-5-5",
+      /** Owner texts the assistant will answer per month. After this it says to use /admin until the 1st. */
+      monthlyCommandCap: 300,
+      /** Whether the assistant's replies to the owner count toward smsMonthlyCap (texts to customers always do). */
+      countsTowardTextCap: true,
+      /** Minutes the owner has to text back the code before a pending change is dropped. */
+      confirmMinutes: 15,
+      /** After moving a booking, also text the customer the new time (when they gave a phone number). */
+      textCustomerOnMove: true,
+      moveSms: "Hi {first}, {business} here. Your appointment has moved to {when}. Reply here if that doesn't work for you.",
+    },
   },
   /** Texts per month across all modules (plan cap). Sending stops for the month after this. */
   smsMonthlyCap: 500,
