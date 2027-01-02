@@ -4,15 +4,13 @@ import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 
 import { hasEnv, isProd } from "@/lib/env";
-import { hoursRows } from "@/lib/hours";
+import { hoursRows, localMonth } from "@/lib/hours";
 import { formatPhone } from "@/lib/phone";
 import { fill } from "@/lib/template";
 import { site } from "@/site.config";
 
 const cfg = site.modules.aiChat;
-/** "YYYY-MM" in the business's time zone. */
-export const localMonth = (d: Date) =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: site.timeZone, year: "numeric", month: "2-digit" }).format(d);
+export { localMonth } from "@/lib/hours";
 
 const hasRedis = () => hasEnv("UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN");
 

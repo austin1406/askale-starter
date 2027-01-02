@@ -35,16 +35,25 @@ function localParts(date: Date) {
   return { day: get("weekday").slice(0, 3).toLowerCase() as Day, time: `${get("hour")}:${get("minute")}` };
 }
 
-/** True when the business is open at this moment (per site.hours). */
+/**
+ * True when the business is open at this moment (per site.hours). A closing time at or before the
+ * opening time means it closes after midnight (["18:00", "02:00"]); "00:00"–"24:00" is all day.
+ */
 export function isOpenAt(date = new Date()) {
   const { day, time } = localParts(date);
   const h = site.hours[day];
-  return h !== null && time >= h[0] && time < h[1];
+  if (h !== null) {
+    const overnight = h[1] <= h[0];
+    if (time >= h[0] && (overnight || time < h[1])) return true;
+  }
+  // Still open from last night's overnight hours?
+  const prev = site.hours[DAYS[(DAYS.indexOf(day) + 6) % 7]];
+  return prev !== null && prev[1] <= prev[0] && time < prev[1];
 }
 
 function to12h(t: string) {
   const [h, m] = t.split(":").map(Number);
-  const suffix = h >= 12 ? "PM" : "AM";
+  const suffix = h >= 12 && h < 24 ? "PM" : "AM"; // "24:00" (closing at midnight) is 12 AM
   const hr = h % 12 || 12;
   return m ? `${hr}:${String(m).padStart(2, "0")} ${suffix}` : `${hr} ${suffix}`;
 }
@@ -53,7 +62,8 @@ function to12h(t: string) {
 export function hoursRows() {
   return DAYS.map((d) => {
     const h = site.hours[d];
-    return [DAY_LABELS[d], h ? `${to12h(h[0])} – ${to12h(h[1])}` : "Closed"] as const;
+    const allDay = h && h[0] === "00:00" && (h[1] === "24:00" || h[1] === "00:00");
+    return [DAY_LABELS[d], allDay ? "Open 24 hours" : h ? `${to12h(h[0])} – ${to12h(h[1])}` : "Closed"] as const;
   });
 }
 
@@ -61,7 +71,9 @@ export function hoursRows() {
 export function openingHoursSchema() {
   return DAYS.flatMap((d) => {
     const h = site.hours[d];
-    return h ? [{ "@type": "OpeningHoursSpecification", dayOfWeek: SCHEMA_DAYS[d], opens: h[0], closes: h[1] }] : [];
+    // schema.org writes "open until midnight" as 23:59; a closing time before the opening time means after midnight.
+    const closes = h?.[1] === "24:00" ? "23:59" : h?.[1];
+    return h ? [{ "@type": "OpeningHoursSpecification", dayOfWeek: SCHEMA_DAYS[d], opens: h[0], closes }] : [];
   });
 }
 
@@ -109,6 +121,10 @@ export function localDate(addDays = 0, from = new Date()) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: site.timeZone }).format(new Date(from.getTime() + addDays * 86400_000));
 }
 
+/** "YYYY-MM" in the business's time zone. */
+export const localMonth = (d: Date) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: site.timeZone, year: "numeric", month: "2-digit" }).format(d);
+
 /** The next moment the business opens after `from` (now, if it's open). Null if it never opens. */
 export function nextOpening(from = new Date()) {
   if (isOpenAt(from)) return from;
@@ -129,7 +145,10 @@ export function nextOpeningLabel(from = new Date()) {
     .format(open)
     .replace(":00", "");
   const today = day(from);
-  const tomorrow = day(new Date(from.getTime() + 24 * 3600_000));
+  // The calendar day after today (not "now + 24 hours", which lands on the same date when the
+  // clocks go back and skips a day when they go forward).
+  const [y, mo, d] = today.split("-").map(Number);
+  const tomorrow = new Date(Date.UTC(y, mo - 1, d + 1)).toISOString().slice(0, 10);
   const which =
     day(open) === today
       ? "today"

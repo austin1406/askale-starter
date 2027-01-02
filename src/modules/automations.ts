@@ -6,7 +6,7 @@ import { sendEmail } from "@/lib/messaging/email";
 import { sendSms, sentRecently } from "@/lib/messaging/sms";
 import { toE164 } from "@/lib/phone";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
-import { bookingLink, fill } from "@/lib/template";
+import { bookingLink, fill, hasReviewLink } from "@/lib/template";
 import { automationEmail } from "@/emails/templates";
 import { site } from "@/site.config";
 import { getLead, reachLead, reportFailure } from "./shared";
@@ -94,8 +94,10 @@ function afterJob(id: string, kind: string, mod: { enabled: boolean; sms: string
       return step.run("send", async () => {
         const lead = await getLead(leadId);
         if (!mod.enabled || !lead || lead.stage !== "completed") return { skipped: "lead changed" };
+        const url = link();
+        if (!url) return { skipped: "link not set up" };
         if (lead.phone && (await sentRecently(toE164(lead.phone) ?? lead.phone, kind, 24 * 30))) return { skipped: "sent recently" };
-        return reachLead(lead, kind, fill(mod.sms, { name: lead.name, link: link() }), subject);
+        return reachLead(lead, kind, fill(mod.sms, { name: lead.name, link: url }), subject);
       });
     },
   );
@@ -106,7 +108,7 @@ export const reviewRequest = afterJob(
   "review_request",
   m.reviewRequests,
   `${m.reviewRequests.delayHours}h`,
-  () => site.googleReviewUrl,
+  () => (hasReviewLink() ? site.googleReviewUrl : ""),
   `How did we do? A quick favor from ${site.shortName}`,
 );
 export const rebookingReminder = afterJob(

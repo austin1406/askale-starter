@@ -27,7 +27,7 @@ Guidance for Claude when working in this repo. Keep it short; update it whenever
 - `npm run build`: production build (must pass before a PR)
 - `npm run lint`: lint
 - `npm run typecheck`: generate route types, then type check
-- `npm test`: unit tests (Vitest, `tests/unit/`). CI runs lint, typecheck, tests, build and a gitleaks secret scan on every PR
+- `npm test`: unit tests (Vitest, `tests/unit/`). Add tests with every feature, including edge cases (time zones, empty data, modules off). CI runs lint, typecheck, test, build and a gitleaks secret scan on every PR
 
 ## Project layout
 - `src/app/`: routes (server components by default; add `"use client"` only when needed)

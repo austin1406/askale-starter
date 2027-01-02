@@ -1,13 +1,12 @@
-import { fileURLToPath } from "node:url";
+import path from "node:path";
 import { defineConfig } from "vitest/config";
-
-const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
 export default defineConfig({
   resolve: {
     alias: {
-      "server-only": here("./tests/stubs/server-only.ts"),
-      "@": here("./src"),
+      "@": path.resolve(__dirname, "src"),
+      // "server-only" throws outside a React Server Component; tests run in plain Node.
+      "server-only": path.resolve(__dirname, "tests/stubs/server-only.ts"),
     },
   },
   test: {

@@ -1,16 +1,19 @@
 import "server-only";
 
 import { hasTwilio } from "@/lib/env";
+import { localMonth, zonedTime } from "@/lib/hours";
 import { toE164 } from "@/lib/phone";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { site } from "@/site.config";
 
 export type SendResult = { sent: true; id: string } | { sent: false; reason: string };
 
-/** First moment of the current month (UTC), for the monthly text cap. */
-function monthStart() {
-  const now = new Date();
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
+/**
+ * First moment of the current month in the business's time zone, for the monthly text cap. Same
+ * month boundary as the monthly report, so "texts used" there matches what the cap counted.
+ */
+export function monthStart(now = new Date()) {
+  return zonedTime(`${localMonth(now)}-01`, "00:00").toISOString();
 }
 
 /** Texts that don't count toward smsMonthlyCap: the text assistant's replies to the owner, if switched off there. */
